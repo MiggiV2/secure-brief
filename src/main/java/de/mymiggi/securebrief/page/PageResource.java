@@ -6,6 +6,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.UriInfo;
 
 import org.jboss.resteasy.reactive.ResponseHeader;
 
@@ -27,11 +28,12 @@ class PageResource
 	@GET
 	@ResponseHeader(name = HttpHeaders.VARY, value = HttpHeaders.ACCEPT_LANGUAGE)
 	@ResponseHeader(name = HttpHeaders.CACHE_CONTROL, value = "no-cache")
-	public TemplateInstance index(@HeaderParam(HttpHeaders.ACCEPT_LANGUAGE) String acceptLanguage)
+	public TemplateInstance index(@HeaderParam(HttpHeaders.ACCEPT_LANGUAGE) String acceptLanguage, UriInfo uriInfo)
 	{
 		String lang = PageLanguage.negotiate(acceptLanguage);
 		return Templates.index(
 			lang,
+			uriInfo.getBaseUri(),
 			limits.maxOpenDelay().toDays(),
 			limits.defaultRetentionDays(),
 			limits.maxRetentionDays(),
@@ -42,10 +44,10 @@ class PageResource
 	@Path("/b")
 	@ResponseHeader(name = HttpHeaders.VARY, value = HttpHeaders.ACCEPT_LANGUAGE)
 	@ResponseHeader(name = HttpHeaders.CACHE_CONTROL, value = "no-cache")
-	public TemplateInstance letter(@HeaderParam(HttpHeaders.ACCEPT_LANGUAGE) String acceptLanguage)
+	public TemplateInstance letter(@HeaderParam(HttpHeaders.ACCEPT_LANGUAGE) String acceptLanguage, UriInfo uriInfo)
 	{
 		String lang = PageLanguage.negotiate(acceptLanguage);
-		return Templates.letter(lang).setLocale(lang);
+		return Templates.letter(lang, uriInfo.getBaseUri()).setLocale(lang);
 	}
 
 	@GET

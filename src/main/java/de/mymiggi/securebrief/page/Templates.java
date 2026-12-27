@@ -1,5 +1,7 @@
 package de.mymiggi.securebrief.page;
 
+import java.net.URI;
+
 import io.quarkus.qute.CheckedTemplate;
 import io.quarkus.qute.TemplateInstance;
 
@@ -12,12 +14,13 @@ final class Templates
 
 	public static native TemplateInstance index(
 		String lang,
+		URI baseUri,
 		long maxOpenDelayDays,
 		int defaultRetentionDays,
 		int maxRetentionDays,
 		int maxCiphertextBytes);
 
-	public static native TemplateInstance letter(String lang);
+	public static native TemplateInstance letter(String lang, URI baseUri);
 
 	public static native TemplateInstance letters(String lang);
 }

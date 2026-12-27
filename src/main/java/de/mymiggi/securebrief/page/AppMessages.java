@@ -13,6 +13,9 @@ interface AppMessages
 	@Message("Write a letter that is encrypted in your browser and opens when you choose.")
 	String siteDescription();
 
+	@Message("Three sealed envelopes in front of a snowy window")
+	String sitePreviewAlt();
+
 	@Message("Write something worth waiting for")
 	String writeHeadline();
 
@@ -304,8 +307,11 @@ interface AppMessages
 	@Message("A letter for you")
 	String letterTitle();
 
-	@Message("Someone wrote you a sealed letter.")
+	@Message("Someone wrote you a letter, sealed and encrypted.")
 	String letterDescription();
+
+	@Message("An envelope with a red wax seal in front of a snowy window")
+	String letterPreviewAlt();
 
 	@Message("Fetching your letter …")
 	String loading();
