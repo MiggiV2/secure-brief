@@ -25,7 +25,7 @@ body {
   background: var(--desk-deep);
 }
 
-.backdrop { position: fixed; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.backdrop { position: fixed; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; background: url("/media/desk.webp") 50% 100% / cover; }
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1;
   background: linear-gradient(90deg, transparent, rgb(23 14 19 / .74) 20% 80%, transparent);
@@ -251,7 +251,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nerds code { color: var(--lamp); font-size: .9em; }
 
 @media (max-width: 60rem) {
-  .backdrop { object-position: 9% 100%; }
+  .backdrop { background-position: 9% 100%; }
   body::before { background: rgb(23 14 19 / .74); }
   .recipient::before { background: rgb(23 14 19 / .5); }
   .desk { grid-template-columns: minmax(0, 42rem); grid-template-areas: "intro" "sheet" "tray" "closing"; grid-template-rows: none; }
@@ -275,4 +275,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (max-width: 36rem) {
   .nerds dl { grid-template-columns: 1fr; gap: 0; }
   .nerds dd { margin-bottom: .6rem; }
+}
+
+@media (max-width: 40rem) {
+  .backdrop { height: 100lvh; background: url("/media/phone.webp") 50% 100% / cover; }
+  body::before { height: 100lvh; background: rgb(23 14 19 / .78); }
+  .recipient::before { background: linear-gradient(rgb(23 14 19 / .3) 70%, rgb(23 14 19 / .12)); }
 }

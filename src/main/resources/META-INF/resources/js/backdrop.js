@@ -1,27 +1,47 @@
-const SOURCES = [
-  ["/media/desk.webm", 'video/webm; codecs="av01.0.08M.10"'],
-  ["/media/desk.mp4", "video/mp4"],
-];
+import { chooseScene } from './scene.js';
 
-const video = document.querySelector("#backdrop");
-const stillPreferred = matchMedia("(prefers-reduced-motion: reduce), (max-width: 60rem)");
+const SOURCES = {
+  desk: [
+    ['/media/desk.webm', 'video/webm; codecs="av01.0.08M.10"'],
+    ['/media/desk.mp4', 'video/mp4'],
+  ],
+  phone: [
+    ['/media/phone.webm', 'video/webm; codecs="av01.0.08M.10"'],
+    ['/media/phone.mp4', 'video/mp4'],
+  ],
+};
+
+const video = document.querySelector('#backdrop');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const phone = matchMedia('(max-width: 40rem)');
+const tablet = matchMedia('(max-width: 60rem)');
+let current = null;
 
 function play() {
-  if (stillPreferred.matches || navigator.connection?.saveData) {
-    video.pause();
-    return;
-  }
-  if (!video.childElementCount) {
-    for (const [src, type] of SOURCES) {
-      const source = document.createElement("source");
-      source.src = src;
-      source.type = type;
-      video.append(source);
-    }
+  const scene = chooseScene({
+    reducedMotion: reducedMotion.matches,
+    saveData: Boolean(navigator.connection?.saveData),
+    phone: phone.matches,
+    tablet: tablet.matches,
+  });
+  if (scene !== current) {
+    current = scene;
+    video.replaceChildren(...(SOURCES[scene] ?? []).map(toSource));
     video.load();
   }
-  video.play().catch(() => {});
+  if (scene) {
+    video.play().catch(() => {});
+  }
 }
 
-stillPreferred.addEventListener("change", play);
+function toSource([src, type]) {
+  const source = document.createElement('source');
+  source.src = src;
+  source.type = type;
+  return source;
+}
+
+for (const query of [reducedMotion, phone, tablet]) {
+  query.addEventListener('change', play);
+}
 play();
