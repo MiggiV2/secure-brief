@@ -245,6 +245,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .foot details { max-width: 40rem; }
 .foot summary { cursor: pointer; }
 .foot details p { margin-top: .7rem; }
+.nerds { margin-top: 1rem; padding-left: 1rem; border-left: 2px solid var(--edge); }
+.nerds dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1.25rem; margin: .9rem 0; }
+.nerds dd { margin: 0; }
+.nerds code { color: var(--lamp); font-size: .9em; }
 
 @media (max-width: 60rem) {
   .backdrop { object-position: 9% 100%; }
@@ -266,4 +270,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   main { padding: 0; }
   .sheet { box-shadow: none; }
   .reading .actions, #fate { display: none; }
+}
+
+@media (max-width: 36rem) {
+  .nerds dl { grid-template-columns: 1fr; gap: 0; }
+  .nerds dd { margin-bottom: .6rem; }
 }

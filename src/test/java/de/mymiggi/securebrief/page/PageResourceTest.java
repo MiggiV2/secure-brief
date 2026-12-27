@@ -69,4 +69,21 @@ class PageResourceTest
 		// when & then
 		given().get("/js/api.js").then().statusCode(200).header("Cache-Control", equalTo("no-cache"));
 	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+		"de | Für Nerds",
+		"en | For nerds"
+	})
+	void shouldExplainCryptographyForNerds(String language, String title)
+	{
+		// when & then
+		given().header("Accept-Language", language).get("/")
+			.then()
+			.statusCode(200)
+			.body(containsString(title))
+			.body(containsString("HKDF-SHA-256"))
+			.body(containsString("AES-256-GCM"))
+			.body(containsString("secure-brief/v1/letter"));
+	}
 }

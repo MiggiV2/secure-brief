@@ -148,6 +148,36 @@ interface AppMessages
 	@Message("The server enforces the opening date: it does not hand out the encrypted text before then.")
 	String howTime();
 
+	@Message("For nerds 🤓")
+	String nerdTitle();
+
+	@Message("Your browser rolls 16 random bytes. That is the whole secret, and it is all the link contains. The ID, the access token and both keys are derived from it with HKDF-SHA-256, one label per job:")
+	String nerdIntro();
+
+	@Message("Letter ID. The server files your letter under it.")
+	String nerdId();
+
+	@Message("Access token. Proves that you have the link.")
+	String nerdAccess();
+
+	@Message("Key for names and paper. Stays in the browser.")
+	String nerdEnvelope();
+
+	@Message("Key for the letter itself. Stays in the browser.")
+	String nerdLetter();
+
+	@Message("Envelope and letter are sealed separately with AES-256-GCM, each with a fresh 96-bit IV and its label as additional data. If a single bit changes, decryption fails.")
+	String nerdSeal();
+
+	@Message("Before that, the content is padded to a multiple of 1024 bytes. The server can only guess roughly how much you had to say.")
+	String nerdPadding();
+
+	@Message("Guessing the key? 128 bits at a trillion tries per second take about 400 million times the age of the universe on average. Losing the link is far more likely.")
+	String nerdBruteForce();
+
+	@Message("The catch: this code comes from our server, so you have to trust that it is the published one. And the opening date is a promise by the server, not mathematics.")
+	String nerdTrust();
+
 	@Message("Source code")
 	String sourceLink();
 
