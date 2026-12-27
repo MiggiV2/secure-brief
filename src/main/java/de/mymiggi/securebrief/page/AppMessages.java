@@ -178,6 +178,108 @@ interface AppMessages
 	@Message("The catch: this code comes from our server, so you have to trust that it is the published one. And the opening date is a promise by the server, not mathematics.")
 	String nerdTrust();
 
+	@Message("This letter is open already and can no longer be changed.")
+	String errorOpen();
+
+	@Message("This letter is no longer here.")
+	String errorGone();
+
+	@Message("Your letters")
+	String shelfLink();
+
+	@Message("Remember in this browser")
+	String rememberButton();
+
+	@Message("Lets you edit or delete it later. The key is then stored on this device.")
+	String rememberHint();
+
+	@Message("Remembered.")
+	String remembered();
+
+	@Message("This browser does not allow storing the letter.")
+	String rememberFailed();
+
+	@Message("Edit your letter")
+	String editHeadline();
+
+	@Message("The link stays the same. You can change the letter as long as it is sealed.")
+	String editIntro();
+
+	@Message("Seal again")
+	String editSeal();
+
+	@Message("Write a new letter")
+	String shelfNew();
+
+	@Message("Nothing here yet. After sealing a letter you can remember it in this browser.")
+	String shelfEmpty();
+
+	@Message("Still sealed")
+	String shelfSealed();
+
+	@Message("Click an envelope to edit the letter")
+	String shelfEditHint();
+
+	@Message("Readable now")
+	String shelfOpen();
+
+	@Message("No longer there")
+	String shelfGone();
+
+	@Message("This list exists only in this browser, including the keys. Anyone with access to this device can open the letters. Clearing your browser data removes the list too.")
+	String shelfNote();
+
+	@Message("Forget list")
+	String shelfForget();
+
+	@Message("Delete the list and its keys from this browser? The letters stay on the server until they expire, but you can no longer edit or delete them.")
+	String shelfForgetConfirm();
+
+	@Message("letter is waiting.")
+	String shelfWaitingOne();
+
+	@Message("letters are waiting.")
+	String shelfWaitingMany();
+
+	@Message("Next to open:")
+	String shelfNext();
+
+	@Message("Opens in")
+	String shelfOpensIn();
+
+	@Message("Readable for")
+	String shelfReadableFor();
+
+	@Message("Opens")
+	String shelfOpensAt();
+
+	@Message("Open since")
+	String shelfOpenSince();
+
+	@Message("Edit letter")
+	String shelfEdit();
+
+	@Message("Delete letter")
+	String shelfDelete();
+
+	@Message("Remove from list")
+	String shelfRemove();
+
+	@Message("The letter has been deleted.")
+	String shelfDeleted();
+
+	@Message("The letter has been updated. The link stays the same.")
+	String shelfUpdated();
+
+	@Message("Read and then deleted")
+	String goneRead();
+
+	@Message("Expired")
+	String goneExpired();
+
+	@Message("Deleted")
+	String goneDeleted();
+
 	@Message("Source code")
 	String sourceLink();
 

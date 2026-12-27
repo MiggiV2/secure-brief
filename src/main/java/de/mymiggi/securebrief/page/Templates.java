@@ -18,4 +18,6 @@ final class Templates
 		int maxCiphertextBytes);
 
 	public static native TemplateInstance letter(String lang);
+
+	public static native TemplateInstance letters(String lang);
 }

@@ -36,14 +36,22 @@
   data-msg-error-date-far="{msg:errorDateFar}"
   data-msg-error-too-large="{msg:errorTooLarge}"
   data-msg-error-rate="{msg:errorRate}"
+  data-msg-error-open="{msg:errorOpen}"
+  data-msg-error-gone="{msg:errorGone}"
+  data-msg-remember-failed="{msg:rememberFailed}"
+  data-msg-edit-headline="{msg:editHeadline}"
+  data-msg-edit-intro="{msg:editIntro}"
+  data-msg-edit-seal="{msg:editSeal}"
   data-msg-error-generic="{msg:errorGeneric}">
 
   <noscript><p class="notice">{msg:noScript}</p></noscript>
 
+  <a id="shelf-link" class="quiet shelf-link" href="/letters" hidden>{msg:shelfLink}</a>
+
   <form id="write" class="desk" novalidate>
     <header class="intro">
-      <h1>{msg:writeHeadline}</h1>
-      <p>{msg:writeIntro}</p>
+      <h1 id="write-headline">{msg:writeHeadline}</h1>
+      <p id="write-intro">{msg:writeIntro}</p>
     </header>
 
     <div class="sheet" id="sheet" data-paper="cream" data-ink="night" data-font="caveat">
@@ -132,8 +140,10 @@
       </div>
     </div>
     <div class="aftercare">
+      <span id="remember-box"><button class="quiet" id="remember" type="button">{msg:rememberButton}</button> <small>{msg:rememberHint}</small></span>
+      <span id="remembered" hidden>{msg:remembered} <a href="/letters">{msg:shelfLink}</a></span>
       <a class="quiet" href="/">{msg:anotherButton}</a>
-      <span id="withdraw-box"><button class="quiet" id="withdraw" type="button">{msg:withdrawButton}</button> <small>{msg:withdrawHint}</small></span>
+      <span id="withdraw-box"><button class="quiet" id="withdraw" type="button">{msg:withdrawButton}</button> <small id="withdraw-hint">{msg:withdrawHint}</small></span>
     </div>
     <p id="sealed-error" class="error" role="alert"></p>
   </section>

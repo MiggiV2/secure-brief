@@ -5,6 +5,7 @@ import {
   applyStationery,
   describeError,
   formatDuration,
+  formatRemaining,
   initialOf,
   normalizePaper,
   normalizeSize,
@@ -17,6 +18,8 @@ const messages = {
   msgForYou: "Für dich",
   msgErrorRate: "Zu viele Anfragen, wieder in",
   msgErrorTooLarge: "Zu lang",
+  msgErrorOpen: "Schon offen",
+  msgErrorGone: "Weg",
   msgErrorGeneric: "Fehler",
 };
 
@@ -126,6 +129,9 @@ test("describes errors for people", () => {
     describeError({ status: 413 }, messages, "de"),
     describeError({ status: 413 }, withoutTooLarge, "de"),
     describeError({ status: 0 }, messages, "de"),
+    describeError({ status: 409 }, messages, "de"),
+    describeError({ status: 404 }, messages, "de"),
+    describeError({ status: 404 }, { msgErrorGeneric: "Fehler" }, "de"),
   ];
 
   // then
@@ -135,5 +141,20 @@ test("describes errors for people", () => {
     "Zu lang",
     "Fehler",
     "Fehler",
+    "Schon offen",
+    "Weg",
+    "Fehler",
   ]);
+});
+
+test("shortens the remaining time to what matters", () => {
+  // given
+  const minute = 60_000;
+  const inputs = [360 * 1440 + 90, 2 * 1440, 1440 + 61, 125, 60, 59, 0.2].map((minutes) => minutes * minute);
+
+  // when
+  const texts = inputs.map((milliseconds) => formatRemaining(milliseconds, "de"));
+
+  // then
+  assert.deepEqual(texts, ["360 Tage", "2 Tage", "1 Tag 1 Stunde", "2 Stunden 5 Minuten", "1 Stunde", "59 Minuten", "1 Minute"]);
 });

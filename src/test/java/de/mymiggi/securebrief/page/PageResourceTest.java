@@ -31,7 +31,7 @@ class PageResourceTest
 	void shouldNegotiateLanguage(String acceptLanguage, String expected)
 	{
 		// when & then
-		for (String path : new String[] { "/", "/b" })
+		for (String path : new String[] { "/", "/b", "/letters" })
 		{
 			given().header("Accept-Language", acceptLanguage).get(path)
 				.then()
@@ -43,7 +43,7 @@ class PageResourceTest
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "/", "/b", "/media/desk.webp", "/api/letters/unknown", "/js/api.js", "/missing" })
+	@ValueSource(strings = { "/", "/b", "/letters", "/media/desk.webp", "/api/letters/unknown", "/js/api.js", "/missing" })
 	void shouldSendSecurityHeadersOnEveryResponse(String path)
 	{
 		// when & then
@@ -59,6 +59,7 @@ class PageResourceTest
 	{
 		// when & then
 		given().get("/b").then().header("X-Robots-Tag", equalTo("noindex"));
+		given().get("/letters").then().header("X-Robots-Tag", equalTo("noindex"));
 		given().get("/api/letters/unknown").then().header("X-Robots-Tag", equalTo("noindex"));
 		given().get("/").then().header("X-Robots-Tag", nullValue());
 	}

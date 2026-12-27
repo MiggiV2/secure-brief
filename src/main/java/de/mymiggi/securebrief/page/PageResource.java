@@ -47,4 +47,14 @@ class PageResource
 		String lang = PageLanguage.negotiate(acceptLanguage);
 		return Templates.letter(lang).setLocale(lang);
 	}
+
+	@GET
+	@Path("/letters")
+	@ResponseHeader(name = HttpHeaders.VARY, value = HttpHeaders.ACCEPT_LANGUAGE)
+	@ResponseHeader(name = HttpHeaders.CACHE_CONTROL, value = "no-cache")
+	public TemplateInstance letters(@HeaderParam(HttpHeaders.ACCEPT_LANGUAGE) String acceptLanguage)
+	{
+		String lang = PageLanguage.negotiate(acceptLanguage);
+		return Templates.letters(lang).setLocale(lang);
+	}
 }

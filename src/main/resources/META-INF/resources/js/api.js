@@ -3,6 +3,7 @@ const BASE_PATH = '/api/letters';
 const CODE_BY_STATUS = Object.freeze({
   400: 'VALIDATION',
   404: 'NOT_FOUND',
+  409: 'CONFLICT',
   413: 'TOO_LARGE',
   429: 'RATE_LIMITED',
 });
@@ -35,6 +36,17 @@ export function openLetterRemote(id, accessToken) {
 
 export function confirmRead(id, accessToken) {
   return request('POST', `${letterPath(id)}/read`, { headers: { 'X-Access-Token': accessToken } });
+}
+
+export function getOwnLetter(id, manageToken) {
+  return request('GET', `${letterPath(id)}/letter`, { headers: { 'X-Manage-Token': manageToken } });
+}
+
+export function updateLetter(id, manageToken, { envelope, letter, openAt, retentionDays, burnAfterReading }) {
+  return request('PUT', letterPath(id), {
+    headers: { 'Content-Type': 'application/json', 'X-Manage-Token': manageToken },
+    body: JSON.stringify({ envelope, letter, openAt, retentionDays, burnAfterReading }),
+  });
 }
 
 export function deleteLetter(id, manageToken) {

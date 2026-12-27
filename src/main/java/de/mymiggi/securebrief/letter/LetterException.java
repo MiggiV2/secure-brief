@@ -35,6 +35,11 @@ class LetterException extends RuntimeException
 		return new LetterException(new ErrorBody(ErrorCode.CONFLICT, "Letter already exists"));
 	}
 
+	public static LetterException alreadyOpen()
+	{
+		return new LetterException(new ErrorBody(ErrorCode.CONFLICT, "Letter is already open"));
+	}
+
 	public static LetterException sealedUntil(Instant openAt)
 	{
 		return new LetterException(new ErrorBody(ErrorCode.SEALED, "Letter is still sealed", openAt));

@@ -9,6 +9,7 @@ import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
@@ -66,6 +67,26 @@ class LetterResource
 	public void confirmRead(UUID id, @HeaderParam(ACCESS_TOKEN) String accessToken)
 	{
 		service.confirmRead(id, accessToken);
+	}
+
+	@GET
+	@Path("/{id}/letter")
+	@ReadRateLimited
+	public OpenedLetter ownLetter(UUID id, @HeaderParam(MANAGE_TOKEN) String manageToken)
+	{
+		return service.ownLetter(id, manageToken);
+	}
+
+	@PUT
+	@Path("/{id}")
+	@Consumes(MediaType.APPLICATION_JSON)
+	@ReadRateLimited
+	public UpdatedLetter update(
+		UUID id,
+		@HeaderParam(MANAGE_TOKEN) String manageToken,
+		@NotNull @Valid UpdateLetterRequest request)
+	{
+		return service.update(id, manageToken, request);
 	}
 
 	@DELETE

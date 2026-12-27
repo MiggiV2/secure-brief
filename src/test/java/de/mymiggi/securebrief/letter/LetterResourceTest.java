@@ -30,7 +30,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -48,6 +50,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
+import io.restassured.response.ValidatableResponse;
 
 import de.mymiggi.securebrief.time.MutableClock;
 
@@ -278,6 +281,123 @@ class LetterResourceTest
 		given().get("/api/letters/{id}", id).then().statusCode(404);
 	}
 
+	@Test
+	void shouldReplaceSealedLetterForItsAuthor()
+	{
+		// given
+		JsonPath created = post(letterOpeningAt(inOneHour())).statusCode(201).extract().jsonPath();
+		String id = created.getString("id");
+		Instant openAt = inOneHour().plus(1, ChronoUnit.HOURS);
+		Map<String, Object> changes = changesOpeningAt(openAt);
+
+		// when
+		replace(id, created.getString("manageToken"), changes)
+			.statusCode(200)
+			.body("openAt", equalTo(openAt.toString()))
+			.body("expiresAt", equalTo(openAt.plus(7, ChronoUnit.DAYS).toString()));
+
+		// then
+		open(id, ACCESS_TOKEN).statusCode(403);
+		given().get("/api/letters/{id}", id).then()
+			.body("envelope", equalTo(changes.get("envelope")))
+			.body("burnAfterReading", equalTo(true));
+		clock.advance(Duration.ofHours(2));
+		open(id, ACCESS_TOKEN).statusCode(200).body("letter", equalTo(changes.get("letter")));
+	}
+
+	@Test
+	void shouldReplaceLetterOnlyWithManageToken()
+	{
+		// given
+		String id = create(inOneHour());
+		Map<String, Object> changes = changesOpeningAt(Instant.now());
+
+		// when & then
+		replace(id, ACCESS_TOKEN, changes).statusCode(404).body("code", equalTo("NOT_FOUND"));
+		replace(id, "", changes).statusCode(404);
+		replace(UUID.randomUUID().toString(), randomBlob(32), changes).statusCode(404);
+		open(id, ACCESS_TOKEN).statusCode(403);
+	}
+
+	@Test
+	void shouldHideExpiredLetterFromItsAuthor()
+	{
+		// given
+		JsonPath created = post(letterOpeningAt(inOneHour())).statusCode(201).extract().jsonPath();
+		String id = created.getString("id");
+		String manageToken = created.getString("manageToken");
+		clock.advance(Duration.ofDays(31));
+
+		// when & then
+		given().header("X-Manage-Token", manageToken).get("/api/letters/{id}/letter", id)
+			.then().statusCode(404).body("code", equalTo("NOT_FOUND"));
+		replace(id, manageToken, changesOpeningAt(inOneHour().plus(40, ChronoUnit.DAYS)))
+			.statusCode(404).body("code", equalTo("NOT_FOUND"));
+	}
+
+	@Test
+	void shouldNotReplaceLetterThatIsAlreadyOpen()
+	{
+		// given
+		JsonPath created = post(letterOpeningAt(inOneHour())).statusCode(201).extract().jsonPath();
+		String id = created.getString("id");
+		clock.advance(Duration.ofHours(1));
+
+		// when
+		replace(id, created.getString("manageToken"), changesOpeningAt(inOneHour().plus(1, ChronoUnit.DAYS)))
+			.statusCode(409).body("code", equalTo("CONFLICT"));
+
+		// then
+		open(id, ACCESS_TOKEN).statusCode(200).body("letter", equalTo(LETTER));
+	}
+
+	static Stream<Arguments> invalidChanges()
+	{
+		return invalidFields().filter(arguments -> !Set.of("id", "accessToken").contains(arguments.get()[0]));
+	}
+
+	@ParameterizedTest
+	@MethodSource("invalidChanges")
+	void shouldRejectInvalidReplacement(String field, Object value)
+	{
+		// given
+		JsonPath created = post(letterOpeningAt(inOneHour())).statusCode(201).extract().jsonPath();
+		Map<String, Object> changes = changesOpeningAt(inOneHour());
+		changes.put(field, value);
+
+		// when & then
+		replace(created.getString("id"), created.getString("manageToken"), changes)
+			.statusCode(400).body("code", equalTo("VALIDATION"));
+	}
+
+	@Test
+	void shouldRejectReplacementAboveTheLimit()
+	{
+		// given
+		JsonPath created = post(letterOpeningAt(inOneHour())).statusCode(201).extract().jsonPath();
+		Map<String, Object> changes = changesOpeningAt(inOneHour());
+		changes.put("letter", randomBlob(65537));
+
+		// when & then
+		replace(created.getString("id"), created.getString("manageToken"), changes).statusCode(413);
+	}
+
+	@Test
+	void shouldDeliverSealedCiphertextOnlyToItsAuthor()
+	{
+		// given
+		JsonPath created = post(letterOpeningAt(inOneHour())).statusCode(201).extract().jsonPath();
+		String id = created.getString("id");
+
+		// when & then
+		given().header("X-Manage-Token", created.getString("manageToken")).get("/api/letters/{id}/letter", id)
+			.then().statusCode(200).header("Cache-Control", "no-store").body("letter", equalTo(LETTER));
+		given().header("X-Manage-Token", ACCESS_TOKEN).get("/api/letters/{id}/letter", id)
+			.then().statusCode(404).body(not(containsString(LETTER)));
+		given().header("X-Access-Token", ACCESS_TOKEN).get("/api/letters/{id}/letter", id)
+			.then().statusCode(404).body(not(containsString(LETTER)));
+	}
+
 	static Stream<Arguments> invalidFields()
 	{
 		return Stream.of(
@@ -413,6 +533,23 @@ class LetterResourceTest
 
 		// then
 		assertEquals(1, countLetters());
+	}
+
+	private static Map<String, Object> changesOpeningAt(Instant openAt)
+	{
+		Map<String, Object> changes = new HashMap<>();
+		changes.put("envelope", randomBlob(1052));
+		changes.put("letter", randomBlob(2076));
+		changes.put("openAt", openAt.toString());
+		changes.put("retentionDays", 7);
+		changes.put("burnAfterReading", true);
+		return changes;
+	}
+
+	private static ValidatableResponse replace(String id, String manageToken, Map<String, Object> changes)
+	{
+		return given().contentType(ContentType.JSON).header("X-Manage-Token", manageToken).body(changes)
+			.put("/api/letters/{id}", id).then();
 	}
 
 	private long countLetters()

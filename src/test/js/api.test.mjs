@@ -6,7 +6,9 @@ import {
   createLetter,
   deleteLetter,
   getLetter,
+  getOwnLetter,
   openLetterRemote,
+  updateLetter,
 } from '../../main/resources/META-INF/resources/js/api.js';
 
 const ID = '3f0c2f7e-0000-4000-8000-000000000001';
@@ -121,4 +123,33 @@ test('connection failures become an ApiError with status 0', async () => {
     throw new TypeError('fetch failed');
   };
   await assert.rejects(getLetter(ID), { name: 'ApiError', status: 0, code: 'NETWORK' });
+});
+
+test('getOwnLetter asks for the ciphertext with the manage token', async () => {
+  // given
+  respond = () => json(200, { letter: 'l' });
+
+  // when
+  const own = await getOwnLetter(ID, 'manage');
+
+  // then
+  assert.deepEqual(own, { letter: 'l' });
+  assert.equal(requests[0].url, `/api/letters/${ID}/letter`);
+  assert.equal(requests[0].headers.get('X-Manage-Token'), 'manage');
+});
+
+test('updateLetter puts exactly the contract fields and never the master key', async () => {
+  // given
+  const payload = { envelope: 'e', letter: 'l', openAt: '2030-01-01T00:00:00Z', retentionDays: 7, burnAfterReading: true };
+  respond = () => json(200, { openAt: payload.openAt });
+
+  // when
+  await updateLetter(ID, 'manage', { ...payload, masterKey: 'top-secret', accessToken: 'a' });
+
+  // then
+  const [request] = requests;
+  assert.equal(request.method, 'PUT');
+  assert.equal(request.url, `/api/letters/${ID}`);
+  assert.equal(request.headers.get('X-Manage-Token'), 'manage');
+  assert.deepEqual(JSON.parse(request.body), payload);
 });

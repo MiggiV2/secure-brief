@@ -36,10 +36,12 @@ Der Umschlag darf vor dem Termin ausgeliefert werden (eigener Schlüssel), der B
 | `GET /api/letters/{id}` | 200 `{state:"SEALED"\|"OPEN", openAt, expiresAt, serverTime, burnAfterReading, envelope}` |
 | `POST /api/letters/{id}/open`, Header `X-Access-Token` | 200 `{letter}`; 403 `{code:"SEALED", openAt}` vor dem Termin |
 | `POST /api/letters/{id}/read`, Header `X-Access-Token` | 204; löscht den Brief, falls burnAfterReading und Termin erreicht, sonst ohne Wirkung |
+| `GET /api/letters/{id}/letter`, Header `X-Manage-Token` | 200 `{letter}`, auch vor dem Termin (zum Bearbeiten) |
+| `PUT /api/letters/{id}` `{envelope, letter, openAt, retentionDays, burnAfterReading}`, Header `X-Manage-Token` | 200 `{openAt, expiresAt}`; 409 ab dem Öffnungstermin |
 | `DELETE /api/letters/{id}`, Header `X-Manage-Token` | 204 |
 
 - Zeiten: ISO-8601 UTC. Fehlerkörper immer `{code, message}`, bei SEALED zusätzlich `openAt`.
-- Codes: `VALIDATION` 400, `SEALED` 403, `NOT_FOUND` 404, `CONFLICT` 409 (ID existiert bereits), `TOO_LARGE` 413, `RATE_LIMITED` 429 (mit `Retry-After`), `INTERNAL` 500. Übrige 4xx wie 405 und 415 tragen `VALIDATION`.
+- Codes: `VALIDATION` 400, `SEALED` 403, `NOT_FOUND` 404, `CONFLICT` 409 (ID existiert bereits oder Brief ist schon offen), `TOO_LARGE` 413, `RATE_LIMITED` 429 (mit `Retry-After`), `INTERNAL` 500. Übrige 4xx wie 405 und 415 tragen `VALIDATION`.
 - Ausnahme: Ein zu großer Body ohne `Content-Length` (chunked) ergibt 413 ohne Fehlerkörper.
 - Unbekannt, abgelaufen, verbrannt und falsches Token sind ununterscheidbar: 404.
 - Der Server speichert nur SHA-256 von accessToken und manageToken, Vergleich in konstanter Zeit.
@@ -48,9 +50,16 @@ Der Umschlag darf vor dem Termin ausgeliefert werden (eigener Schlüssel), der B
 
 ## Seiten (Qute)
 
-`GET /` schreiben, `GET /b` öffnen (rendert immer gleich, ohne DB-Zugriff).
+`GET /` schreiben, `GET /b` öffnen, `GET /letters` eigene Briefe (rendern immer gleich, ohne DB-Zugriff).
+Bearbeiten: `/#edit=<id>`.
 Statische Dateien unter `src/main/resources/META-INF/resources/`: `js/`, `css/`, `fonts/`, `media/`.
 Kein Inline-Skript, kein Inline-Style, keine externen Requests.
+
+## Gemerkte Briefe (nur im Browser)
+
+`localStorage`, Schlüssel `secure-brief/letters`, erst nach Klick auf „In diesem Browser merken“: Liste aus
+`{id, masterKey, manageToken, to, from, paper, openAt, expiresAt, burnAfterReading, gone?}`. Der Brieftext wird nicht
+gespeichert. Beim Bearbeiten bleiben masterKey, ID und Link gleich, jeder Blob bekommt einen neuen IV.
 
 ## Konfiguration (Präfix `brief`)
 

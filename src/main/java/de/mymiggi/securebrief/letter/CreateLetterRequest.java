@@ -16,7 +16,7 @@ record CreateLetterRequest(
 	@Min(1) Integer retentionDays,
 	Boolean burnAfterReading)
 {
-	private static final String BASE64URL = "[A-Za-z0-9_-]+";
+	static final String BASE64URL = "[A-Za-z0-9_-]+";
 
 	@Override
 	public String toString()

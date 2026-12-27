@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{msg:shelfLink}</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#24171a">
+  <link rel="icon" href="/seal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/letters.js"></script>
+  <script type="module" src="/js/backdrop.js"></script>
+</head>
+<body>
+<video id="backdrop" class="backdrop" muted loop playsinline disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
+<main id="app" class="shelf"
+  data-msg-for-you="{msg:forYou}"
+  data-msg-letter-for="{msg:letterFor}"
+  data-msg-copied="{msg:copied}"
+  data-msg-waiting-one="{msg:shelfWaitingOne}"
+  data-msg-waiting-many="{msg:shelfWaitingMany}"
+  data-msg-next="{msg:shelfNext}"
+  data-msg-opens-in="{msg:shelfOpensIn}"
+  data-msg-readable-for="{msg:shelfReadableFor}"
+  data-msg-opens-at="{msg:shelfOpensAt}"
+  data-msg-open-since="{msg:shelfOpenSince}"
+  data-msg-edit="{msg:shelfEdit}"
+  data-msg-delete-confirm="{msg:withdrawConfirm}"
+  data-msg-forget-confirm="{msg:shelfForgetConfirm}"
+  data-msg-deleted="{msg:shelfDeleted}"
+  data-msg-updated="{msg:shelfUpdated}"
+  data-msg-gone-read="{msg:goneRead}"
+  data-msg-gone-expired="{msg:goneExpired}"
+  data-msg-gone-deleted="{msg:goneDeleted}"
+  data-msg-error-rate="{msg:errorRate}"
+  data-msg-error-generic="{msg:errorGeneric}">
+
+  <noscript><p class="notice">{msg:noScript}</p></noscript>
+
+  <header class="shelf-head">
+    <div>
+      <h1>{msg:shelfLink}</h1>
+      <p id="summary"></p>
+    </div>
+    <a class="primary" href="/">{msg:shelfNew}</a>
+  </header>
+  <p id="notice" class="shelf-notice" role="status"></p>
+
+  <section id="sealed" hidden>
+    <h2>{msg:shelfSealed} <small>{msg:shelfEditHint}</small></h2>
+    <ul class="letters"></ul>
+  </section>
+  <section id="open" hidden>
+    <h2>{msg:shelfOpen}</h2>
+    <ul class="letters"></ul>
+  </section>
+  <section id="gone" hidden>
+    <h2>{msg:shelfGone}</h2>
+    <ul class="past"></ul>
+  </section>
+  <p id="empty" class="lead" hidden>{msg:shelfEmpty}</p>
+
+  <footer id="note" class="shelf-foot" hidden>
+    <p>{msg:shelfNote}</p>
+    <button class="quiet" id="forget" type="button">{msg:shelfForget}</button>
+  </footer>
+</main>
+
+<template id="letter-card">
+  <li>
+    <a class="envelope">
+      <span class="envelope-flap"></span>
+      <span class="envelope-names"></span>
+      <span class="wax" aria-hidden="true"><span></span></span>
+    </a>
+    <p class="when"></p>
+    <p class="date"></p>
+    <div class="actions"><button class="quiet copy" type="button">{msg:copyButton}</button></div>
+    <button class="trash" type="button" title="{msg:shelfDelete}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></svg>
+      <span class="visually-hidden">{msg:shelfDelete}</span>
+    </button>
+  </li>
+</template>
+<template id="past-row">
+  <li>
+    <p><strong></strong> <span></span></p>
+    <button class="quiet" type="button">{msg:shelfRemove}</button>
+  </li>
+</template>
+</body>
+</html>

@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 
@@ -14,6 +15,11 @@ class LetterRepository implements PanacheRepositoryBase<Letter, UUID>
 	public Optional<Letter> findUnexpired(UUID id, Instant now)
 	{
 		return find("id = ?1 and expiresAt > ?2", id, now).firstResultOptional();
+	}
+
+	public Optional<Letter> findUnexpiredForUpdate(UUID id, Instant now)
+	{
+		return find("id = ?1 and expiresAt > ?2", id, now).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional();
 	}
 
 	public long deleteExpired(Instant now)

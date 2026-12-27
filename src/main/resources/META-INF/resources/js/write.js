@@ -1,6 +1,16 @@
-import { createLetter, deleteLetter } from "./api.js";
-import { generateMasterKey, sealLetter } from "./crypto.js";
-import { applyStationery, describeError, formatDate, formatUnit, initialOf, showEnvelope } from "./stationery.js";
+import { createLetter, deleteLetter, getOwnLetter, updateLetter } from "./api.js";
+import { generateMasterKey, openLetter, sealLetter } from "./crypto.js";
+import { browserShelf } from "./shelf.js";
+import {
+  applyStationery,
+  copyText,
+  describeError,
+  formatDate,
+  formatUnit,
+  initialOf,
+  letterLink,
+  showEnvelope,
+} from "./stationery.js";
 
 const DAY = 86_400_000;
 const RETENTION_CHOICES = [1, 7, 14, 30, 90, 180, 365];
@@ -17,6 +27,10 @@ const openAt = document.querySelector("#open-at");
 const errorLine = document.querySelector("#error");
 const sealButton = document.querySelector("#seal-button");
 const sealLabel = document.querySelector("#seal-label");
+
+const shelf = browserShelf();
+const editId = new URLSearchParams(location.hash.slice(1)).get("edit");
+const editing = shelf.find(editId);
 
 let sealed = false;
 
@@ -83,17 +97,19 @@ function compose() {
   const style = stationery();
   return {
     openAt: readOpenAt(),
+    retentionDays: Number(document.querySelector("#retention").value),
+    burnAfterReading: document.querySelector("#burn").checked,
     envelope: { ...names, paper: style.paper },
     letter: { ...names, text: text.value, ...style },
   };
 }
 
-function showSealed({ id, manageToken }, masterKey, draft) {
+function showSealed({ id, manageToken, expiresAt }, masterKey, draft) {
   sealed = true;
   form.reset();
   form.hidden = true;
   const stage = document.querySelector("#sealed");
-  const link = `${location.origin}/b#${masterKey}`;
+  const link = letterLink(masterKey);
   const linkInput = document.querySelector("#link");
   linkInput.value = link;
   showEnvelope(stage, draft.envelope, messages);
@@ -109,22 +125,33 @@ function showSealed({ id, manageToken }, masterKey, draft) {
   document.querySelector("#copy").addEventListener("click", (event) => copyLink(event.currentTarget, linkInput));
   offerShare(link);
   document.querySelector("#withdraw").addEventListener("click", () => withdraw(id, manageToken));
+  document
+    .querySelector("#remember")
+    .addEventListener("click", () => remember({ id, masterKey, manageToken, expiresAt, ...summaryOf(draft) }));
+}
+
+function summaryOf({ openAt: date, burnAfterReading, envelope: { to, from, paper } }) {
+  return { to, from, paper, openAt: date.toISOString(), burnAfterReading };
+}
+
+function remember(entry) {
+  try {
+    shelf.remember(entry);
+  } catch {
+    document.querySelector("#sealed-error").textContent = messages.msgRememberFailed;
+    return;
+  }
+  document.querySelector("#remember-box").hidden = true;
+  document.querySelector("#remembered").hidden = false;
+  document.querySelector("#withdraw-hint").hidden = true;
 }
 
 async function copyLink(button, linkInput) {
-  const label = button.textContent;
   try {
-    await navigator.clipboard.writeText(linkInput.value);
+    await copyText(button, linkInput.value, messages.msgCopied);
   } catch {
     linkInput.focus();
-    return;
   }
-  button.textContent = messages.msgCopied;
-  button.disabled = true;
-  setTimeout(() => {
-    button.textContent = label;
-    button.disabled = false;
-  }, 2000);
 }
 
 function offerShare(link) {
@@ -140,6 +167,9 @@ async function withdraw(id, manageToken) {
   errorSlot.textContent = "";
   try {
     await deleteLetter(id, manageToken);
+    if (shelf.find(id)) shelf.forget(id);
+    document.querySelector("#remember-box").hidden = true;
+    document.querySelector("#remembered").hidden = true;
     document.querySelector("#link-box").hidden = true;
     document.querySelector("#withdraw-box").hidden = true;
     document.querySelector("#sealed-when").hidden = true;
@@ -165,15 +195,7 @@ async function seal(event) {
   sealButton.disabled = true;
   sealLabel.textContent = messages.msgSealing;
   try {
-    const masterKey = generateMasterKey();
-    const blobs = await sealLetter(masterKey, draft);
-    const created = await createLetter({
-      ...blobs,
-      openAt: draft.openAt.toISOString(),
-      retentionDays: Number(document.querySelector("#retention").value),
-      burnAfterReading: document.querySelector("#burn").checked,
-    });
-    showSealed(created, masterKey, draft);
+    await (editing ? replaceLetter(draft) : sendLetter(draft));
   } catch (error) {
     errorLine.textContent = describeError(error, messages, lang);
   } finally {
@@ -182,11 +204,87 @@ async function seal(event) {
   }
 }
 
+async function sendLetter(draft) {
+  const masterKey = generateMasterKey();
+  const created = await createLetter({ ...(await sealLetter(masterKey, draft)), ...termsOf(draft) });
+  showSealed(created, masterKey, draft);
+}
+
+async function replaceLetter(draft) {
+  const { id, masterKey, manageToken } = editing;
+  const { expiresAt } = await updateLetter(id, manageToken, {
+    ...(await sealLetter(masterKey, draft)),
+    ...termsOf(draft),
+  });
+  shelf.update(id, { ...summaryOf(draft), expiresAt });
+  sealed = true;
+  location.href = "/letters#updated";
+}
+
+function termsOf({ openAt: date, retentionDays, burnAfterReading }) {
+  return { openAt: date.toISOString(), retentionDays, burnAfterReading };
+}
+
+async function startEditing() {
+  document.querySelector("#write-headline").textContent = messages.msgEditHeadline;
+  document.querySelector("#write-intro").textContent = messages.msgEditIntro;
+  sealLabel.textContent = messages.msgEditSeal;
+  form.inert = true;
+  if (!editing) {
+    refuseEditing(messages.msgErrorGone);
+    return;
+  }
+  if (Date.parse(editing.openAt) <= Date.now()) {
+    refuseEditing(messages.msgErrorOpen);
+    return;
+  }
+  try {
+    const { letter } = await getOwnLetter(editing.id, editing.manageToken);
+    fillForm(await openLetter(editing.masterKey, letter));
+    form.inert = false;
+  } catch (error) {
+    refuseEditing(describeError(error, messages, lang));
+  }
+}
+
+function refuseEditing(reason) {
+  const intro = document.querySelector("#write-intro");
+  intro.className = "error";
+  intro.textContent = reason;
+}
+
+function fillForm(letter) {
+  to.value = letter.to;
+  from.value = letter.from;
+  text.value = letter.text;
+  for (const name of ["paper", "ink", "font"]) {
+    form.elements[name].value = letter[name];
+  }
+  document.querySelector("#size").value = letter.size;
+  openAt.value = toLocalInput(new Date(editing.openAt));
+  document.querySelector("#burn").checked = editing.burnAfterReading;
+  selectRetention(Math.round((Date.parse(editing.expiresAt) - Date.parse(editing.openAt)) / DAY));
+  refreshSheet();
+  refreshInitial();
+}
+
+function selectRetention(days) {
+  const select = document.querySelector("#retention");
+  if (![...select.options].some(({ value }) => Number(value) === days)) {
+    select.add(new Option(formatUnit(days, "day", lang), days));
+  }
+  select.value = days;
+}
+
 fillRetention();
 openAt.value = toLocalInput(tomorrowMorning());
 refreshSheet();
 refreshInitial();
 document.querySelector("#zone").textContent = `(${Intl.DateTimeFormat().resolvedOptions().timeZone})`;
+
+document.querySelector("#shelf-link").hidden = shelf.all().length === 0;
+if (editId) startEditing();
+addEventListener("hashchange", () => location.reload());
 
 form.addEventListener("submit", seal);
 document.querySelector(".tray").addEventListener("input", refreshSheet);

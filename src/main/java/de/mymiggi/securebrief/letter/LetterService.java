@@ -46,7 +46,7 @@ class LetterService
 		letter.accessTokenHash = tokens.hash(request.accessToken());
 		letter.manageTokenHash = tokens.hash(manageToken);
 		letter.openAt = request.openAt().truncatedTo(ChronoUnit.MILLIS);
-		letter.expiresAt = expiresAt(letter.openAt, now, retentionDays(request));
+		letter.expiresAt = expiresAt(letter.openAt, now, retentionDays(request.retentionDays()));
 		letter.burnAfterReading = Boolean.TRUE.equals(request.burnAfterReading());
 		insert(letter);
 		return new CreatedLetter(letter.id, manageToken, letter.openAt, letter.expiresAt);
@@ -97,14 +97,50 @@ class LetterService
 	}
 
 	@Transactional
-	public void delete(UUID id, String manageToken)
+	public OpenedLetter ownLetter(UUID id, String manageToken)
 	{
 		Letter letter = find(id, clock.instant());
+		requireOwner(letter, manageToken);
+		return new OpenedLetter(letter.letter);
+	}
+
+	@Transactional
+	public UpdatedLetter update(UUID id, String manageToken, UpdateLetterRequest request)
+	{
+		requireCiphertext("envelope", request.envelope());
+		requireCiphertext("letter", request.letter());
+
+		Instant now = clock.instant();
+		requireOpenAtInRange(request.openAt(), now);
+		int retentionDays = retentionDays(request.retentionDays());
+
+		Letter letter = repository.findUnexpiredForUpdate(id, now).orElseThrow(LetterException::notFound);
+		requireOwner(letter, manageToken);
+		if (letter.isOpenAt(clock.instant()))
+		{
+			throw LetterException.alreadyOpen();
+		}
+		letter.envelope = request.envelope();
+		letter.letter = request.letter();
+		letter.openAt = request.openAt().truncatedTo(ChronoUnit.MILLIS);
+		letter.expiresAt = expiresAt(letter.openAt, now, retentionDays);
+		letter.burnAfterReading = Boolean.TRUE.equals(request.burnAfterReading());
+		return new UpdatedLetter(letter.openAt, letter.expiresAt);
+	}
+
+	@Transactional
+	public void delete(UUID id, String manageToken)
+	{
+		requireOwner(find(id, clock.instant()), manageToken);
+		repository.deleteLetter(id);
+	}
+
+	private void requireOwner(Letter letter, String manageToken)
+	{
 		if (!tokens.matches(manageToken, letter.manageTokenHash))
 		{
 			throw LetterException.notFound();
 		}
-		repository.deleteLetter(id);
 	}
 
 	private Letter find(UUID id, Instant now)
@@ -142,17 +178,17 @@ class LetterService
 		}
 	}
 
-	private int retentionDays(CreateLetterRequest request)
+	private int retentionDays(Integer requested)
 	{
-		if (request.retentionDays() == null)
+		if (requested == null)
 		{
 			return limits.defaultRetentionDays();
 		}
-		if (request.retentionDays() > limits.maxRetentionDays())
+		if (requested > limits.maxRetentionDays())
 		{
 			throw LetterException.invalid("retentionDays must be at most " + limits.maxRetentionDays());
 		}
-		return request.retentionDays();
+		return requested;
 	}
 
 	private static Instant expiresAt(Instant openAt, Instant now, int retentionDays)

@@ -62,12 +62,44 @@ export function formatDuration(milliseconds, lang) {
   return visible.map(([value, unit]) => formatUnit(value, unit, lang)).join(" ");
 }
 
+export function formatRemaining(milliseconds, lang) {
+  const minutes = Math.max(1, Math.ceil(milliseconds / 60_000));
+  const parts = [
+    [Math.floor(minutes / 1440), "day"],
+    [Math.floor(minutes / 60) % 24, "hour"],
+    [minutes % 60, "minute"],
+  ];
+  const first = parts.findIndex(([value]) => value > 0);
+  const visible = parts.slice(first, first + (parts[0][0] > 1 ? 1 : 2)).filter(([value]) => value > 0);
+  return visible.map(([value, unit]) => formatUnit(value, unit, lang)).join(" ");
+}
+
+export async function copyText(button, text, copiedLabel) {
+  await navigator.clipboard.writeText(text);
+  const label = button.textContent;
+  button.style.minWidth = `${button.getBoundingClientRect().width}px`;
+  button.textContent = copiedLabel;
+  button.disabled = true;
+  setTimeout(() => {
+    button.textContent = label;
+    button.disabled = false;
+  }, 2000);
+}
+
+export const letterLink = (masterKey) => `${location.origin}/b#${masterKey}`;
+
 export function describeError(error, messages, lang) {
   if (error.status === 429) {
     return `${messages.msgErrorRate} ${formatDuration((Number(error.retryAfter) || 60) * 1000, lang)}.`;
   }
   if (error.status === 413) {
     return messages.msgErrorTooLarge ?? messages.msgErrorGeneric;
+  }
+  if (error.status === 409) {
+    return messages.msgErrorOpen ?? messages.msgErrorGeneric;
+  }
+  if (error.status === 404) {
+    return messages.msgErrorGone ?? messages.msgErrorGeneric;
   }
   return messages.msgErrorGeneric;
 }
