@@ -11,17 +11,34 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.startsWith;
 
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusIntegrationTest;
 
 @QuarkusIntegrationTest
 class LetterFlowIT
 {
+	@TestHTTPResource(value = "/metrics", management = true)
+	URI metrics;
+
+	@Test
+	void shouldExposeCreatedLettersOnlyOnManagementPort()
+	{
+		// given
+		post(letterOpeningAt(Instant.now())).statusCode(201);
+
+		// when & then
+		given().accept("text/plain").get(metrics).then().statusCode(200)
+			.body(containsString("brief_letter_creations_total"));
+		given().get("/q/metrics").then().statusCode(404);
+	}
+
 	@Test
 	void shouldOpenAndBurnLetter()
 	{

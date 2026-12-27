@@ -93,7 +93,7 @@ GitHub Actions baut für `linux/amd64` und veröffentlicht auf `ghcr.io/miggiv2/
 | Native | `latest-native`, `sha-<short>-native`, bei `v*`-Tags zusätzlich z. B. `1.0.0-native` |
 
 Beide laufen ohne Root und lauschen auf Port 8080; Health-Checks liegen auf dem Management-Port 9000
-(`/q/health/live`, `/q/health/ready`). Bei read-only Root-Dateisystem braucht
+(`/q/health/live`, `/q/health/ready`), Prometheus-Metriken ebenfalls (`/q/metrics`). Bei read-only Root-Dateisystem braucht
 Vert.x ein beschreibbares `/tmp`. Lokal bauen:
 
 ```shell
@@ -117,6 +117,7 @@ Das Repository liegt auf [Forgejo](https://code.mymiggi.de/Miggi/secure-brief) u
 | Tabelle `letter`: `id`, `open_at`, `expires_at`, `burn_after_reading` | Kennung, Termine, Löschoption | ja | mit dem Brief |
 | Tabelle `create_quota` (Rate-Limit für neue Briefe) | SHA-256 der Client-IP (IPv6 nur /64), Anzahl der Aufrufe, Ende des Zeitfensters | ja, bei IPv4 lässt sich die Adresse durch Ausprobieren ermitteln | nach Ablauf des Zeitfensters beim nächsten stündlichen Aufräumlauf |
 | Arbeitsspeicher (Rate-Limit für übrige Aufrufe) | Client-IP (IPv6 nur /64) und Anzahl der Aufrufe | ja | nach Ablauf des Zeitfensters beim nächsten stündlichen Aufräumlauf, sonst bei Verdrängung oder Neustart |
+| Metrik `brief_letter_creations_total` (Arbeitsspeicher, per Prometheus abrufbar) | Anzahl erstellter Briefe, ohne Kennung oder IP | ja | bei Neustart; in Prometheus nach dessen Aufbewahrungsfrist |
 | Browser des Absenders (`localStorage`, nur auf Wunsch) | Schlüssel, Verwaltungs-Token, Namen, Papier, Termine | nein (verlässt den Browser nicht) | „Liste vergessen“, Löschen des Briefs oder der Browserdaten |
 
 Ein Brief wird gelöscht, wenn seine Frist abläuft (stündlicher Aufräumlauf, ab Ablauf nicht mehr abrufbar), über

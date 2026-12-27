@@ -30,10 +30,12 @@ class LetterResource
 	private static final String MANAGE_TOKEN = "X-Manage-Token";
 
 	private final LetterService service;
+	private final LetterMetrics metrics;
 
-	public LetterResource(LetterService service)
+	public LetterResource(LetterService service, LetterMetrics metrics)
 	{
 		this.service = service;
+		this.metrics = metrics;
 	}
 
 	@POST
@@ -42,7 +44,9 @@ class LetterResource
 	@CreateRateLimited
 	public CreatedLetter create(@NotNull @Valid CreateLetterRequest request)
 	{
-		return service.create(request);
+		CreatedLetter created = service.create(request);
+		metrics.letterCreated();
+		return created;
 	}
 
 	@GET

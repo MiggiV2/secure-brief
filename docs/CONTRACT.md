@@ -83,6 +83,12 @@ Client-IP; IPv6 wird auf /64 zusammengefasst.
 `create` zählt in Postgres (Tabelle `create_quota`, SHA-256 des Schlüssels) und gilt über alle Instanzen zusammen, `read`
 zählt im Speicher je Instanz. `max-tracked-clients` betrifft nur `read`.
 
+## Metriken
+
+`GET /q/metrics` (Prometheus) liegt in Produktion nur auf dem Management-Port 9000. `brief_letter_creations_total` zählt
+erfolgreich erstellte Briefe je Instanz seit deren Start, ohne Labels; Bearbeiten und abgelehnte Anfragen zählen nicht.
+HTTP-Request-Metriken sind abgeschaltet, weil ihre Pfad-Labels Brief-IDs enthalten könnten.
+
 ## Sprache
 
 Deutsch und Englisch, ausgewählt über `Accept-Language` (Fallback Englisch). Texte liegen im Qute Message Bundle

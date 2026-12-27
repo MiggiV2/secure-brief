@@ -39,6 +39,7 @@ Consequences that are easy to break:
 - `letter`: resource → service → Panache repository. Expiry is checked in every query; the scheduled cleanup only removes rows afterwards.
 - `ratelimit`: annotations `@CreateRateLimited` / `@ReadRateLimited` bind the filters. The create limit counts in Postgres (`create_quota`, shared across instances), the read limit in memory per instance. The client IP depends on `quarkus.http.proxy.trusted-proxies`.
 - `error`: API errors are `{code, message}`; `SEALED` adds `openAt`. `BodySizeGuard` is a Vert.x filter because oversized bodies are rejected before JAX-RS exception mappers run.
+- Metrics: `LetterMetrics` counts created letters (`brief_letter_creations_total`, management port in production). No labels, and HTTP request metrics stay off because paths can contain letter IDs.
 - Time always comes from the injected `Clock`; tests control it with `MutableClock`.
 - The schema is owned by Flyway (`db/migration`); Hibernate only validates it.
 
