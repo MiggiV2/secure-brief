@@ -43,6 +43,8 @@
   data-msg-error-date="{msg:errorDate}"
   data-msg-error-date-far="{msg:errorDateFar}"
   data-msg-error-too-large="{msg:errorTooLarge}"
+  data-msg-length-left="{msg:lengthLeft}"
+  data-msg-length-over="{msg:lengthOver}"
   data-msg-error-rate="{msg:errorRate}"
   data-msg-error-open="{msg:errorOpen}"
   data-msg-error-gone="{msg:errorGone}"
@@ -63,12 +65,13 @@
     </header>
 
     <div class="sheet" id="sheet" data-paper="cream" data-ink="night" data-font="caveat">
+      <p id="text-length" class="text-length"></p>
       <label class="sheet-line">
         <span>{msg:toLabel}</span>
         <input id="to" type="text" maxlength="80" autocomplete="off" placeholder="{msg:toPlaceholder}">
       </label>
       <label class="visually-hidden" for="text">{msg:textLabel}</label>
-      <textarea id="text" maxlength="12000" rows="9" placeholder="{msg:textPlaceholder}"></textarea>
+      <textarea id="text" data-max-length="12000" rows="9" placeholder="{msg:textPlaceholder}" aria-describedby="text-length"></textarea>
       <label class="sheet-line sheet-line-end">
         <span>{msg:fromLabel}</span>
         <input id="from" type="text" maxlength="80" autocomplete="off" placeholder="{msg:fromPlaceholder}">

@@ -5,6 +5,8 @@ const SIZE = { min: 18, max: 34, fallback: 24 };
 
 const oneOf = (allowed, value) => (allowed.includes(value) ? value : allowed[0]);
 
+const LENGTH_NOTICE_FROM = 1000;
+
 export const normalizePaper = (value) => oneOf(PAPERS, value);
 
 export function normalizeSize(value) {
@@ -39,6 +41,14 @@ export function showEnvelope(root, { to, from, paper }, messages) {
   for (const slot of root.querySelectorAll("[data-initial]")) {
     slot.textContent = initialOf(from);
   }
+}
+
+export function describeLength(length, max, messages, lang) {
+  const left = max - length;
+  if (left > LENGTH_NOTICE_FROM) return { text: "", tooLong: false };
+  const tooLong = left < 0;
+  const message = tooLong ? messages.msgLengthOver : messages.msgLengthLeft;
+  return { text: message.replace("%s", new Intl.NumberFormat(lang).format(Math.abs(left))), tooLong };
 }
 
 export function formatDate(iso, lang) {

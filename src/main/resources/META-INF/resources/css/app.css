@@ -98,6 +98,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sheet input:focus, .sheet textarea:focus { outline: none; }
 .sheet ::placeholder { color: var(--ink); opacity: .62; }
 .sheet textarea { display: block; margin: .8em 0; min-height: 9lh; resize: none; field-sizing: content; overflow: hidden; }
+.text-length {
+  position: sticky; top: 2.4rem; z-index: 1; width: fit-content; margin: 0 0 -1.7rem auto; translate: 0 -1.9rem; padding: .15rem .7rem; border-radius: 999px;
+  font: 500 .92rem/1.5 var(--ui); font-variant-numeric: tabular-nums; color: #3a2519; background: var(--fold);
+}
+.text-length:empty { display: none; }
+.text-length.is-over { color: #fff6ec; background: var(--wax); }
 .sheet-line { display: flex; gap: .4em; align-items: baseline; border-bottom: 1px solid transparent; }
 .sheet-line:hover, .sheet-line:focus-within { border-color: color-mix(in srgb, var(--ink) 45%, transparent); }
 .sheet-line input { flex: 1; min-width: 0; }

@@ -54,6 +54,8 @@ Der Umschlag darf vor dem Termin ausgeliefert werden (eigener Schlüssel), der B
 Bearbeiten: `/#edit=<id>`.
 Link-Vorschau: `/` und `/b` liefern Open-Graph-Tags mit absoluter Bild-URL aus dem Host der Anfrage. Die Vorschau ist für
 alle Briefe gleich. Kein `og:url`, weil dort der Schlüssel aus dem Fragment fehlen würde.
+Der Brieftext darf höchstens 12.000 Zeichen haben. Das prüft nur die Schreibseite, vor dem Versiegeln und ohne den Text zu
+kürzen; der Server begrenzt den Chiffretext.
 Statische Dateien unter `src/main/resources/META-INF/resources/`: `js/`, `css/`, `fonts/`, `media/`.
 Kein Inline-Skript, kein Inline-Style, keine externen Requests.
 

@@ -298,6 +298,12 @@ interface AppMessages
 	@Message("This letter is too long. Please shorten it a little.")
 	String errorTooLarge();
 
+	@Message("Characters left: %s")
+	String lengthLeft();
+
+	@Message("Characters over the limit: %s")
+	String lengthOver();
+
 	@Message("Too many requests from your connection. Try again in")
 	String errorRate();
 

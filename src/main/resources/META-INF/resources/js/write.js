@@ -5,6 +5,7 @@ import {
   applyStationery,
   copyText,
   describeError,
+  describeLength,
   formatDate,
   formatUnit,
   initialOf,
@@ -21,6 +22,7 @@ const lang = document.documentElement.lang;
 const form = document.querySelector("#write");
 const sheet = document.querySelector("#sheet");
 const text = document.querySelector("#text");
+const textLength = document.querySelector("#text-length");
 const to = document.querySelector("#to");
 const from = document.querySelector("#from");
 const openAt = document.querySelector("#open-at");
@@ -70,9 +72,21 @@ function growText() {
   text.style.height = `${text.scrollHeight}px`;
 }
 
+function lengthNotice() {
+  return describeLength(text.value.length, Number(text.dataset.maxLength), messages, lang);
+}
+
+function refreshText() {
+  growText();
+  const notice = lengthNotice();
+  textLength.textContent = notice.text;
+  textLength.classList.toggle("is-over", notice.tooLong);
+  text.setAttribute("aria-invalid", notice.tooLong);
+}
+
 function refreshSheet() {
   applyStationery(sheet, stationery());
-  growText();
+  refreshText();
 }
 
 function refreshInitial() {
@@ -93,6 +107,7 @@ function compose() {
     text.focus();
     throw new RangeError(messages.msgErrorEmpty);
   }
+  if (lengthNotice().tooLong) throw new RangeError(messages.msgErrorTooLarge);
   const names = { v: 1, to: to.value.trim(), from: from.value.trim() };
   const style = stationery();
   return {
@@ -288,7 +303,7 @@ addEventListener("hashchange", () => location.reload());
 
 form.addEventListener("submit", seal);
 document.querySelector(".tray").addEventListener("input", refreshSheet);
-text.addEventListener("input", growText);
+text.addEventListener("input", refreshText);
 from.addEventListener("input", refreshInitial);
 addEventListener("beforeunload", (event) => {
   if (!sealed && text.value.trim()) event.preventDefault();

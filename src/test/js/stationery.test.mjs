@@ -4,6 +4,7 @@ import {
   addressee,
   applyStationery,
   describeError,
+  describeLength,
   formatDuration,
   formatRemaining,
   initialOf,
@@ -21,6 +22,8 @@ const messages = {
   msgErrorOpen: "Schon offen",
   msgErrorGone: "Weg",
   msgErrorGeneric: "Fehler",
+  msgLengthLeft: "Noch %s Zeichen",
+  msgLengthOver: "%s Zeichen zu lang",
 };
 
 function stubElement() {
@@ -116,6 +119,24 @@ test("shows the two largest units of a duration", () => {
 
   // then
   assert.deepEqual(texts, ["2 Tage 3 Stunden", "1 Stunde 0 Minuten", "1 Minute 1 Sekunde", "1 Sekunde", "0 Sekunden"]);
+});
+
+test("mentions the text length only close to the limit and beyond", () => {
+  // given
+  const lengths = [0, 10_999, 11_000, 12_000, 12_001, 13_250];
+
+  // when
+  const notices = lengths.map((length) => describeLength(length, 12_000, messages, "de"));
+
+  // then
+  assert.deepEqual(notices, [
+    { text: "", tooLong: false },
+    { text: "", tooLong: false },
+    { text: "Noch 1.000 Zeichen", tooLong: false },
+    { text: "Noch 0 Zeichen", tooLong: false },
+    { text: "1 Zeichen zu lang", tooLong: true },
+    { text: "1.250 Zeichen zu lang", tooLong: true },
+  ]);
 });
 
 test("describes errors for people", () => {

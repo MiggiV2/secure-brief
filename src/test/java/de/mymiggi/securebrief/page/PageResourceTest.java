@@ -152,6 +152,23 @@ class PageResourceTest
 			.body(containsString("<meta property=\"og:description\" content=\"" + description + "\">"));
 	}
 
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+		"de | Noch %s Zeichen     | %s Zeichen zu lang",
+		"en | Characters left: %s | Characters over the limit: %s"
+	})
+	void shouldAnnounceLengthLimitInsteadOfCuttingPastedText(String language, String left, String over)
+	{
+		// when & then
+		given().header("Accept-Language", language).get("/")
+			.then()
+			.statusCode(200)
+			.body(containsString("<textarea id=\"text\" data-max-length=\"12000\""))
+			.body(not(containsString("maxlength=\"12000\"")))
+			.body(containsString("data-msg-length-left=\"" + left + "\""))
+			.body(containsString("data-msg-length-over=\"" + over + "\""));
+	}
+
 	@Test
 	void shouldNotAdvertiseCanonicalUrlThatWouldDropTheKey()
 	{
