@@ -1,0 +1,112 @@
+# secure-brief
+
+Briefe schreiben, die erst zum gewählten Termin geöffnet werden können: ohne Account, im Browser verschlüsselt,
+weitergegeben über einen geheimen Link.
+
+Produktiv: <https://brief.ha1nz.de>
+
+1. Brief schreiben, Papier, Tinte und Schrift wählen, Öffnungstermin festlegen.
+2. Der Browser verschlüsselt den Brief und zeigt den geheimen Link. Solange diese Seite offen ist, lässt
+   sich der Brief dort zurückziehen.
+3. Wer den Link hat, sieht bis zum Termin nur den versiegelten Umschlag und kann danach den Brief lesen.
+
+Auf Wunsch wird der Brief nach dem Lesen gelöscht, sonst nach Ablauf der Aufbewahrungsfrist (Standard: 14 Tage nach dem
+Termin, höchstens 365). Die Oberfläche ist Deutsch oder Englisch, je nach Browser-Sprache.
+
+## Sicherheitsmodell
+
+- Der Schlüssel entsteht im Browser und steht nur im URL-Fragment (`/b/<id>#<schlüssel>`). Browser senden das Fragment
+  nicht an den Server.
+- Text und Namen werden mit AES-256-GCM verschlüsselt (Web Crypto, Schlüssel per HKDF-SHA-256 abgeleitet). Die Länge wird
+  auf 1024-Byte-Blöcke aufgefüllt.
+- Der Brief-Chiffretext wird erst ab dem Termin und nur gegen einen aus dem Schlüssel abgeleiteten Zugriffsnachweis
+  ausgeliefert. Der Umschlag (Namen, Papier) hat einen eigenen Schlüssel und ist mit dem Link sofort lesbar.
+- Zugriffs- und Verwaltungs-Token liegen nur als SHA-256 in der Datenbank.
+- Anfragen sind pro Client-IP begrenzt.
+
+### Grenzen
+
+- **Die Terminsperre setzt der Server durch, nicht die Kryptografie.** Wer den Server betreibt und den vollständigen Link
+  kennt, kommt vor dem Termin an den Brief.
+- **Der vollständige Link ist der Schlüssel.** Jeder, der ihn hat, kann ab dem Termin lesen. Er kann im Browser-Verlauf und
+  im Chat stehen bleiben. Geht er verloren, ist der Brief nicht wiederherstellbar.
+- **Ein bösartiger oder übernommener Server könnte manipuliertes JavaScript ausliefern** und so Schlüssel oder Text
+  abgreifen.
+- **Datenbank-Backups können gelöschte Chiffretexte noch einige Zeit enthalten.**
+- Löschen nach dem Lesen verhindert keine Kopien oder Screenshots.
+
+Format und API sind in [docs/CONTRACT.md](docs/CONTRACT.md) festgelegt.
+
+## Lokale Entwicklung
+
+Voraussetzungen: JDK 25 und Docker (Dev Services startet PostgreSQL), für die JavaScript-Tests Node.js ab Version 22.
+
+```shell
+./mvnw quarkus:dev                          # http://localhost:8080
+./mvnw verify                               # Java-Tests
+node --test 'src/test/js/**/*.test.mjs'     # JavaScript-Tests, ohne npm install
+```
+
+## Konfiguration
+
+| Variable | Standard | Bedeutung |
+| --- | --- | --- |
+| `QUARKUS_DATASOURCE_JDBC_URL` | – | z. B. `jdbc:postgresql://host:5432/secure_brief` |
+| `QUARKUS_DATASOURCE_USERNAME` / `QUARKUS_DATASOURCE_PASSWORD` | – | Datenbank-Zugang |
+| `QUARKUS_HTTP_PROXY_TRUSTED_PROXIES` | `127.0.0.1` | Adressen oder CIDR-Bereiche der Reverse-Proxys, deren `X-Forwarded-For` gilt |
+| `BRIEF_RATE_LIMIT_ENABLED` | `true` | Rate-Limit ein- oder ausschalten |
+| `BRIEF_RATE_LIMIT_CREATE_MAX` / `BRIEF_RATE_LIMIT_CREATE_WINDOW` | `10` / `1h` | neue Briefe pro IP und Zeitfenster |
+| `BRIEF_RATE_LIMIT_READ_MAX` / `BRIEF_RATE_LIMIT_READ_WINDOW` | `120` / `1m` | übrige API-Aufrufe pro IP und Zeitfenster |
+| `BRIEF_RATE_LIMIT_MAX_TRACKED_CLIENTS` | `50000` | höchstens gleichzeitig gezählte Clients je Limit |
+| `BRIEF_LETTER_MAX_CIPHERTEXT_BYTES` | `65536` | maximale Größe des Chiffretexts |
+| `BRIEF_LETTER_MAX_OPEN_DELAY` | `3650d` | wie weit der Termin in der Zukunft liegen darf |
+| `BRIEF_LETTER_DEFAULT_RETENTION_DAYS` | `14` | Aufbewahrung nach dem Termin |
+| `BRIEF_LETTER_MAX_RETENTION_DAYS` | `365` | höchste wählbare Aufbewahrung |
+| `BRIEF_CLEANUP_INTERVAL` | `1h` | Abstand, in dem abgelaufene Briefe gelöscht werden |
+
+IPv6-Adressen werden für das Rate-Limit auf /64 zusammengefasst. Hinter einem Reverse-Proxy muss
+`QUARKUS_HTTP_PROXY_TRUSTED_PROXIES` passen, sonst teilen sich alle Besucher ein Limit. Die Zähler liegen im Speicher und
+gelten je Instanz.
+
+## Images
+
+GitHub Actions baut für `linux/amd64` und veröffentlicht auf `ghcr.io/miggiv2/secure-brief`:
+
+| Variante | Tags |
+| --- | --- |
+| JVM | `latest`, `sha-<short>`, bei `v*`-Tags zusätzlich die Version, z. B. `1.0.0` |
+| Native | `latest-native`, `sha-<short>-native`, bei `v*`-Tags zusätzlich z. B. `1.0.0-native` |
+
+Beide laufen ohne Root und lauschen auf Port 8080; Health-Checks liegen auf dem Management-Port 9000
+(`/q/health/live`, `/q/health/ready`). Bei read-only Root-Dateisystem braucht
+Vert.x ein beschreibbares `/tmp`. Lokal bauen:
+
+```shell
+./mvnw package -DskipTests
+docker build -f src/main/docker/Dockerfile.jvm -t secure-brief:jvm .
+
+./mvnw package -DskipTests -Dnative -Dquarkus.native.container-build=true
+docker build -f src/main/docker/Dockerfile.native-micro -t secure-brief:native .
+```
+
+Das Repository liegt auf [Forgejo](https://code.mymiggi.de/Miggi/secure-brief) und wird nach
+[GitHub](https://github.com/MiggiV2/secure-brief) gespiegelt.
+
+## Gespeicherte Daten
+
+| Ort | Daten | Für den Server lesbar | Löschung |
+| --- | --- | --- | --- |
+| Tabelle `letter`: `envelope` | Namen von Absender und Empfänger, Papier | nein (Chiffretext) | mit dem Brief |
+| Tabelle `letter`: `letter` | Text, Namen, Gestaltung | nein (Chiffretext) | mit dem Brief |
+| Tabelle `letter`: `access_token_hash`, `manage_token_hash` | SHA-256 der Tokens | nur der Hash | mit dem Brief |
+| Tabelle `letter`: `id`, `open_at`, `expires_at`, `burn_after_reading` | Kennung, Termine, Löschoption | ja | mit dem Brief |
+| Arbeitsspeicher (Rate-Limit) | Client-IP (IPv6 nur /64) und Anzahl der Aufrufe | ja | bei Verdrängung durch neue Clients oder Neustart |
+
+Ein Brief wird gelöscht, wenn seine Frist abläuft (stündlicher Aufräumlauf, ab Ablauf nicht mehr abrufbar), über
+„Brief zurückziehen“ direkt nach dem Versiegeln (per API mit dem Verwaltungs-Token) oder, falls gewählt, nach bestätigtem Lesen. Die Anwendung speichert keine IP-Adressen in der Datenbank.
+Ein vorgeschalteter Reverse-Proxy kann eigene Zugriffslogs führen.
+
+## Lizenz
+
+[MIT](LICENSE). Die mitgelieferten Schriften haben eigene Lizenzen, siehe
+[LICENSES.md](src/main/resources/META-INF/resources/fonts/LICENSES.md).

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{msg:letterTitle}</title>
+  <meta name="description" content="{msg:letterDescription}">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#24171a">
+  <meta property="og:title" content="{msg:letterTitle}">
+  <meta property="og:description" content="{msg:letterDescription}">
+  <link rel="icon" href="/seal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/read.js"></script>
+</head>
+<body>
+<main id="app"
+  data-msg-for-you="{msg:forYou}"
+  data-msg-letter-for="{msg:letterFor}"
+  data-msg-letter-from="{msg:letterFrom}"
+  data-msg-sealed-until="{msg:sealedUntil}"
+  data-msg-ready-hint="{msg:readyHint}"
+  data-msg-readable-until="{msg:readableUntil}"
+  data-msg-burned="{msg:burned}"
+  data-msg-burn-failed="{msg:burnFailed}"
+  data-msg-gone-title="{msg:goneTitle}"
+  data-msg-gone-text="{msg:goneText}"
+  data-msg-key-title="{msg:keyTitle}"
+  data-msg-key-text="{msg:keyText}"
+  data-msg-error-title="{msg:errorTitle}"
+  data-msg-error-rate="{msg:errorRate}"
+  data-msg-error-generic="{msg:errorGeneric}">
+
+  <noscript><p class="notice">{msg:noScript}</p></noscript>
+
+  <p id="loading" class="stage lead" role="status">{msg:loading}</p>
+
+  <section id="closed" class="stage" hidden>
+    <div class="envelope" id="envelope" data-paper="cream">
+      <div class="envelope-flap"></div>
+      <p class="envelope-names"><span id="envelope-to"></span><small id="envelope-from"></small></p>
+      <span class="wax" aria-hidden="true"><span data-initial></span></span>
+    </div>
+    <p id="status" class="lead"></p>
+    <p id="countdown" class="countdown"></p>
+    <p id="burn-hint" class="hint" hidden>{msg:burnHint}</p>
+    <button class="primary" id="open" type="button" hidden>{msg:breakSeal}</button>
+    <p id="open-error" class="error" role="alert"></p>
+  </section>
+
+  <section id="opened" class="reading" hidden>
+    <article class="sheet" id="sheet" tabindex="-1">
+      <p class="letter-to" id="letter-to"></p>
+      <div class="letter-text" id="letter-text"></div>
+      <p class="letter-from" id="letter-from"></p>
+    </article>
+    <p id="fate" class="hint"></p>
+    <div class="actions">
+      <button class="quiet" id="print" type="button">{msg:printButton}</button>
+      <a class="quiet" href="/">{msg:replyButton}</a>
+    </div>
+  </section>
+
+  <section id="failed" class="stage" hidden>
+    <h1 id="failed-title" tabindex="-1"></h1>
+    <p id="failed-text" class="lead"></p>
+    <div class="actions">
+      <button class="primary" id="retry" type="button" hidden>{msg:retryButton}</button>
+      <a class="quiet" href="/">{msg:replyButton}</a>
+    </div>
+  </section>
+</main>
+</body>
+</html>

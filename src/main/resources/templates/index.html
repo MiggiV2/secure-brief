@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{msg:siteTitle}</title>
+  <meta name="description" content="{msg:siteDescription}">
+  <meta name="theme-color" content="#24171a">
+  <meta property="og:title" content="{msg:siteTitle}">
+  <meta property="og:description" content="{msg:siteDescription}">
+  <link rel="icon" href="/seal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/write.js"></script>
+</head>
+<body>
+<main id="app"
+  data-max-open-delay-days="{maxOpenDelayDays}"
+  data-default-retention-days="{defaultRetentionDays}"
+  data-max-retention-days="{maxRetentionDays}"
+  data-max-ciphertext-bytes="{maxCiphertextBytes}"
+  data-msg-sealing="{msg:sealing}"
+  data-msg-copied="{msg:copied}"
+  data-msg-sealed-opens="{msg:sealedOpens}"
+  data-msg-sealed-opens-now="{msg:sealedOpensNow}"
+  data-msg-for-you="{msg:forYou}"
+  data-msg-letter-for="{msg:letterFor}"
+  data-msg-letter-from="{msg:letterFrom}"
+  data-msg-letter-title="{msg:letterTitle}"
+  data-msg-withdraw-confirm="{msg:withdrawConfirm}"
+  data-msg-withdrawn="{msg:withdrawn}"
+  data-msg-error-empty="{msg:errorEmpty}"
+  data-msg-error-date="{msg:errorDate}"
+  data-msg-error-date-far="{msg:errorDateFar}"
+  data-msg-error-too-large="{msg:errorTooLarge}"
+  data-msg-error-rate="{msg:errorRate}"
+  data-msg-error-generic="{msg:errorGeneric}">
+
+  <noscript><p class="notice">{msg:noScript}</p></noscript>
+
+  <form id="write" class="desk" novalidate>
+    <header class="intro">
+      <h1>{msg:writeHeadline}</h1>
+      <p>{msg:writeIntro}</p>
+    </header>
+
+    <div class="sheet" id="sheet" data-paper="cream" data-ink="night" data-font="caveat">
+      <label class="sheet-line">
+        <span>{msg:toLabel}</span>
+        <input id="to" type="text" maxlength="80" autocomplete="off" placeholder="{msg:toPlaceholder}">
+      </label>
+      <label class="visually-hidden" for="text">{msg:textLabel}</label>
+      <textarea id="text" maxlength="12000" rows="9" placeholder="{msg:textPlaceholder}"></textarea>
+      <label class="sheet-line sheet-line-end">
+        <span>{msg:fromLabel}</span>
+        <input id="from" type="text" maxlength="80" autocomplete="off" placeholder="{msg:fromPlaceholder}">
+      </label>
+    </div>
+
+    <aside class="tray">
+      <fieldset class="fonts">
+        <legend>{msg:fontLegend}</legend>
+        <label data-font="caveat"><input type="radio" name="font" value="caveat" checked><span>Caveat</span></label>
+        <label data-font="kalam"><input type="radio" name="font" value="kalam"><span>Kalam</span></label>
+        <label data-font="dancing"><input type="radio" name="font" value="dancing"><span>Dancing Script</span></label>
+        <label data-font="apple"><input type="radio" name="font" value="apple"><span>Homemade Apple</span></label>
+        <label data-font="newsreader"><input type="radio" name="font" value="newsreader"><span>Newsreader</span></label>
+        <label data-font="elite"><input type="radio" name="font" value="elite"><span>Special Elite</span></label>
+      </fieldset>
+      <fieldset class="papers">
+        <legend>{msg:paperLegend}</legend>
+        <label data-paper="cream" title="{msg:paperCream}"><input type="radio" name="paper" value="cream" aria-label="{msg:paperCream}" checked><span></span></label>
+        <label data-paper="butter" title="{msg:paperButter}"><input type="radio" name="paper" value="butter" aria-label="{msg:paperButter}"><span></span></label>
+        <label data-paper="rose" title="{msg:paperRose}"><input type="radio" name="paper" value="rose" aria-label="{msg:paperRose}"><span></span></label>
+        <label data-paper="sage" title="{msg:paperSage}"><input type="radio" name="paper" value="sage" aria-label="{msg:paperSage}"><span></span></label>
+        <label data-paper="sky" title="{msg:paperSky}"><input type="radio" name="paper" value="sky" aria-label="{msg:paperSky}"><span></span></label>
+        <label data-paper="kraft" title="{msg:paperKraft}"><input type="radio" name="paper" value="kraft" aria-label="{msg:paperKraft}"><span></span></label>
+      </fieldset>
+      <fieldset class="inks">
+        <legend>{msg:inkLegend}</legend>
+        <label data-ink="night" title="{msg:inkNight}"><input type="radio" name="ink" value="night" aria-label="{msg:inkNight}" checked><span></span></label>
+        <label data-ink="sepia" title="{msg:inkSepia}"><input type="radio" name="ink" value="sepia" aria-label="{msg:inkSepia}"><span></span></label>
+        <label data-ink="wine" title="{msg:inkWine}"><input type="radio" name="ink" value="wine" aria-label="{msg:inkWine}"><span></span></label>
+        <label data-ink="forest" title="{msg:inkForest}"><input type="radio" name="ink" value="forest" aria-label="{msg:inkForest}"><span></span></label>
+        <label data-ink="violet" title="{msg:inkViolet}"><input type="radio" name="ink" value="violet" aria-label="{msg:inkViolet}"><span></span></label>
+      </fieldset>
+      <label class="size">
+        <span>{msg:sizeLabel}</span>
+        <input id="size" type="range" min="18" max="34" value="24">
+      </label>
+    </aside>
+
+    <section class="closing">
+      <div class="terms">
+        <label class="field">
+          <span>{msg:openAtLabel} <small id="zone"></small></span>
+          <input id="open-at" type="datetime-local" required>
+        </label>
+        <label class="field">
+          <span>{msg:retentionLabel}</span>
+          <select id="retention"></select>
+        </label>
+        <label class="check"><input id="burn" type="checkbox"><span>{msg:burnLabel}</span></label>
+      </div>
+      <div class="seal-row">
+        <button class="primary" id="seal-button" type="submit">
+          <span class="wax" aria-hidden="true"><span data-initial></span></span>
+          <span id="seal-label">{msg:sealButton}</span>
+        </button>
+        <p id="error" class="error" role="alert"></p>
+      </div>
+    </section>
+  </form>
+
+  <section id="sealed" class="stage" hidden>
+    <div class="envelope" id="envelope" data-paper="cream">
+      <div class="envelope-flap"></div>
+      <p class="envelope-names"><span id="envelope-to"></span><small id="envelope-from"></small></p>
+      <span class="wax" aria-hidden="true"><span data-initial></span></span>
+    </div>
+    <h1 id="sealed-headline" tabindex="-1">{msg:sealedHeadline}</h1>
+    <p id="sealed-when" class="lead"></p>
+    <div id="link-box" class="link-box">
+      <label for="link">{msg:linkLabel}</label>
+      <input id="link" type="text" readonly>
+      <p>{msg:linkHint}</p>
+      <div class="actions">
+        <button class="primary" id="copy" type="button">{msg:copyButton}</button>
+        <button class="quiet" id="share" type="button" hidden>{msg:shareButton}</button>
+      </div>
+    </div>
+    <div class="aftercare">
+      <a class="quiet" href="/">{msg:anotherButton}</a>
+      <span id="withdraw-box"><button class="quiet" id="withdraw" type="button">{msg:withdrawButton}</button> <small>{msg:withdrawHint}</small></span>
+    </div>
+    <p id="sealed-error" class="error" role="alert"></p>
+  </section>
+</main>
+
+<footer class="foot">
+  <details>
+    <summary>{msg:howTitle}</summary>
+    <p>{msg:howEncrypted}</p>
+    <p>{msg:howKey}</p>
+    <p>{msg:howTime}</p>
+  </details>
+  <a href="https://github.com/MiggiV2/secure-brief" rel="noopener noreferrer">{msg:sourceLink}</a>
+</footer>
+</body>
+</html>

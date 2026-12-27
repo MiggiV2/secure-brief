@@ -1,0 +1,70 @@
+# Vertrag: Krypto, API, Konfiguration
+
+Sicherheitsstufe „praktisch“: Verschlüsselung im Browser, der Server hält den Brief-Chiffretext
+bis zum Öffnungstermin zurück. Der Server sieht nie Schlüssel, Namen oder Text.
+
+## Link
+
+`https://<host>/b/<uuid>#<masterKey>`: masterKey = 32 Zufallsbytes, base64url ohne Padding.
+Das Fragment wird nie an den Server gesendet.
+
+## Krypto (Web Crypto, keine Abhängigkeiten)
+
+HKDF-SHA-256 aus masterKey, leeres Salt, `info`:
+
+| info | Ergebnis |
+| --- | --- |
+| `secure-brief/v1/envelope` | AES-256-GCM-Schlüssel für den Umschlag |
+| `secure-brief/v1/letter` | AES-256-GCM-Schlüssel für den Brief |
+| `secure-brief/v1/access` | 32 Byte Zugriffsnachweis (`accessToken`, base64url) |
+
+- IV: 12 Zufallsbytes je Blob. AAD: der jeweilige info-String.
+- Blob-Format: base64url(IV || Chiffretext || Tag), ein einziger String.
+- Klartext ist UTF-8-JSON. Vor dem Verschlüsseln: 4 Byte Länge (big endian) + JSON + Nullbytes,
+  aufgefüllt auf das nächste Vielfache von 1024 Byte (verschleiert die Länge).
+- Umschlag-JSON: `{v:1, to, from, paper}`; Brief-JSON: `{v:1, to, from, text, font, paper, ink, size}`
+
+Der Umschlag darf vor dem Termin ausgeliefert werden (eigener Schlüssel), der Brief nicht.
+
+## API (JSON)
+
+| Aufruf | Antwort |
+| --- | --- |
+| `POST /api/letters` `{envelope, letter, accessToken, openAt, retentionDays, burnAfterReading}` | 201 `{id, manageToken, openAt, expiresAt}` |
+| `GET /api/letters/{id}` | 200 `{state:"SEALED"\|"OPEN", openAt, expiresAt, serverTime, burnAfterReading, envelope}` |
+| `POST /api/letters/{id}/open`, Header `X-Access-Token` | 200 `{letter}`; 403 `{code:"SEALED", openAt}` vor dem Termin |
+| `POST /api/letters/{id}/read`, Header `X-Access-Token` | 204; löscht den Brief, falls burnAfterReading und Termin erreicht, sonst ohne Wirkung |
+| `DELETE /api/letters/{id}`, Header `X-Manage-Token` | 204 |
+
+- Zeiten: ISO-8601 UTC. Fehlerkörper immer `{code, message}`, bei SEALED zusätzlich `openAt`.
+- Codes: `VALIDATION` 400, `SEALED` 403, `NOT_FOUND` 404, `TOO_LARGE` 413, `RATE_LIMITED` 429 (mit `Retry-After`).
+- Unbekannt, abgelaufen, verbrannt und falsches Token sind ununterscheidbar: 404.
+- Der Server speichert nur SHA-256 von accessToken und manageToken, Vergleich in konstanter Zeit.
+- openAt darf jetzt oder in der Vergangenheit liegen (sofort lesbar). expiresAt = max(jetzt, openAt) + retentionDays.
+- `/api`-Antworten: `Cache-Control: no-store`.
+
+## Seiten (Qute)
+
+`GET /` schreiben, `GET /b/{id}` öffnen (rendert immer gleich, ohne DB-Zugriff).
+Statische Dateien unter `src/main/resources/META-INF/resources/`: `js/`, `css/`, `fonts/`.
+Kein Inline-Skript, kein Inline-Style, keine externen Requests.
+
+## Konfiguration (Präfix `brief`)
+
+| Property | Env | Default |
+| --- | --- | --- |
+| `brief.rate-limit.enabled` | `BRIEF_RATE_LIMIT_ENABLED` | true |
+| `brief.rate-limit.create.max` / `.window` | `BRIEF_RATE_LIMIT_CREATE_MAX` / `_WINDOW` | 10 / 1h |
+| `brief.rate-limit.read.max` / `.window` | `BRIEF_RATE_LIMIT_READ_MAX` / `_WINDOW` | 120 / 1m |
+| `brief.letter.max-ciphertext-bytes` | `BRIEF_LETTER_MAX_CIPHERTEXT_BYTES` | 65536 |
+| `brief.letter.max-open-delay` | `BRIEF_LETTER_MAX_OPEN_DELAY` | 3650d |
+| `brief.letter.default-retention-days` / `max-retention-days` | entsprechend | 14 / 365 |
+
+`create` zählt `POST /api/letters`, `read` alle übrigen `/api/letters/**`-Aufrufe. Schlüssel ist die
+Client-IP; IPv6 wird auf /64 zusammengefasst.
+
+## Sprache
+
+Deutsch und Englisch, ausgewählt über `Accept-Language` (Fallback Englisch). Texte liegen im Qute Message Bundle
+`de.mymiggi.securebrief.i18n.AppMessages` (Englisch als Default, Deutsch in `messages/msg_de.properties`).
+Die Seiten setzen `Vary: Accept-Language`.
