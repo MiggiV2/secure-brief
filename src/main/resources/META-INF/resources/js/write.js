@@ -93,7 +93,7 @@ function showSealed({ id, manageToken }, masterKey, draft) {
   form.reset();
   form.hidden = true;
   const stage = document.querySelector("#sealed");
-  const link = `${location.origin}/b/${id}#${masterKey}`;
+  const link = `${location.origin}/b#${masterKey}`;
   const linkInput = document.querySelector("#link");
   linkInput.value = link;
   showEnvelope(stage, draft.envelope, messages);

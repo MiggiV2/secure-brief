@@ -13,8 +13,10 @@
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/app.css">
   <script type="module" src="/js/read.js"></script>
+  <script type="module" src="/js/backdrop.js"></script>
 </head>
-<body>
+<body class="recipient">
+<video id="backdrop" class="backdrop" poster="/media/desk.webp" muted loop playsinline disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
 <main id="app"
   data-msg-for-you="{msg:forYou}"
   data-msg-letter-for="{msg:letterFor}"
@@ -37,10 +39,13 @@
   <p id="loading" class="stage lead" role="status">{msg:loading}</p>
 
   <section id="closed" class="stage" hidden>
-    <div class="envelope" id="envelope" data-paper="cream">
-      <div class="envelope-flap"></div>
-      <p class="envelope-names"><span id="envelope-to"></span><small id="envelope-from"></small></p>
-      <span class="wax" aria-hidden="true"><span data-initial></span></span>
+    <div class="envelope-stand">
+      <span class="envelope-shadow" aria-hidden="true"></span>
+      <div class="envelope" id="envelope" data-paper="cream">
+        <div class="envelope-flap"></div>
+        <p class="envelope-names"><span id="envelope-to"></span><small id="envelope-from"></small></p>
+        <span class="wax" aria-hidden="true"><span data-initial></span></span>
+      </div>
     </div>
     <p id="status" class="lead"></p>
     <p id="countdown" class="countdown"></p>

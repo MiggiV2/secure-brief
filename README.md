@@ -15,8 +15,9 @@ Termin, höchstens 365). Die Oberfläche ist Deutsch oder Englisch, je nach Brow
 
 ## Sicherheitsmodell
 
-- Der Schlüssel entsteht im Browser und steht nur im URL-Fragment (`/b/<id>#<schlüssel>`). Browser senden das Fragment
-  nicht an den Server.
+- Der Schlüssel entsteht im Browser und steht nur im URL-Fragment (`/b#<schlüssel>`). Browser senden das Fragment
+  nicht an den Server. Auch die Brief-ID leitet der Browser daraus ab, deshalb enthält der Link nur den Schlüssel
+  (128 Bit, 22 Zeichen).
 - Text und Namen werden mit AES-256-GCM verschlüsselt (Web Crypto, Schlüssel per HKDF-SHA-256 abgeleitet). Die Länge wird
   auf 1024-Byte-Blöcke aufgefüllt.
 - Der Brief-Chiffretext wird erst ab dem Termin und nur gegen einen aus dem Schlüssel abgeleiteten Zugriffsnachweis

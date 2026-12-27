@@ -4,17 +4,19 @@ import { test } from 'node:test';
 import {
   DecryptionError,
   deriveAccessToken,
+  deriveLetterId,
   generateMasterKey,
   openEnvelope,
   openLetter,
   sealLetter,
 } from '../../main/resources/META-INF/resources/js/crypto.js';
 
-const FIXED_KEY = Buffer.from(Array.from({ length: 32 }, (_, index) => index));
-const FIXED_MASTER_KEY = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
-const EXPECTED_ACCESS_TOKEN = 'qx1nRpqAL1HkDFbLWylnhaQq3EmO4Mkh4tLZ2o1ePZM';
-const EXPECTED_ENVELOPE_KEY = 'd_MkIo9AWDpfY39ztDJDNDjzcDky21sUgXUiCF5E8PY';
-const EXPECTED_LETTER_KEY = '2dIf9Zyi0eHzpkx48rONrugZem2MSlCg-R-cfjFa4Rc';
+const FIXED_KEY = Buffer.from(Array.from({ length: 16 }, (_, index) => index));
+const FIXED_MASTER_KEY = 'AAECAwQFBgcICQoLDA0ODw';
+const EXPECTED_ACCESS_TOKEN = 'yukhqgv6pgypoL1FDb0OQ84vHG4rFDYbVC9EID_h7kU';
+const EXPECTED_LETTER_ID = '8a07cc78-ad12-4641-fce5-787b9d0b186d';
+const EXPECTED_ENVELOPE_KEY = 'pxMCKeM2TAmmxEAOI2m28-q7ZWTcCGIVHorV8M6uqQ4';
+const EXPECTED_LETTER_KEY = 'BpJtksPE_XcIcLilTS1dxKZ8P2W7SaDCjBMEcFD1W3k';
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 
@@ -51,11 +53,11 @@ function frame(json, declaredLength = Buffer.byteLength(json)) {
   return plaintext;
 }
 
-test('master keys are 32 random bytes in unpadded base64url', () => {
+test('master keys are 16 random bytes in unpadded base64url', () => {
   const keys = Array.from({ length: 50 }, generateMasterKey);
   keys.forEach((key) => {
-    assert.match(key, /^[A-Za-z0-9_-]{43}$/);
-    assert.equal(bytes(key).length, 32);
+    assert.match(key, /^[A-Za-z0-9_-]{22}$/);
+    assert.equal(bytes(key).length, 16);
   });
   assert.equal(new Set(keys).size, keys.length);
 });
@@ -74,12 +76,13 @@ test('round trip survives a long letter', async () => {
   assert.equal((await openLetter(masterKey, sealed.letter)).text, text);
 });
 
-test('sealed output contains only base64url strings and the access token', async () => {
+test('sealed output contains only ciphertexts, the access token and the derived id', async () => {
   const masterKey = generateMasterKey();
   const sealed = await sealLetter(masterKey, { envelope, letter });
-  assert.deepEqual(Object.keys(sealed).sort(), ['accessToken', 'envelope', 'letter']);
+  assert.deepEqual(Object.keys(sealed).sort(), ['accessToken', 'envelope', 'id', 'letter']);
   Object.values(sealed).forEach((value) => assert.match(value, /^[A-Za-z0-9_-]+$/));
   assert.equal(sealed.accessToken, await deriveAccessToken(masterKey));
+  assert.equal(sealed.id, await deriveLetterId(masterKey));
   assert.ok(!JSON.stringify(sealed).includes(masterKey));
 });
 
@@ -108,10 +111,11 @@ test('swapped blobs are rejected', async () => {
 test('malformed master keys are rejected', async () => {
   const sealed = await sealLetter(FIXED_MASTER_KEY, { envelope, letter });
   const nonCanonicalKey = `${FIXED_MASTER_KEY.slice(0, -1)}9`;
-  const invalidKeys = ['', 'short', '!'.repeat(43), `${FIXED_MASTER_KEY}=`, `${FIXED_MASTER_KEY}AA`, nonCanonicalKey, null, undefined];
+  const invalidKeys = ['', 'short', '!'.repeat(22), `${FIXED_MASTER_KEY}=`, `${FIXED_MASTER_KEY}AA`, nonCanonicalKey, null, undefined];
   for (const invalidKey of invalidKeys) {
     await assert.rejects(openEnvelope(invalidKey, sealed.envelope), DecryptionError);
     await assert.rejects(deriveAccessToken(invalidKey), DecryptionError);
+    await assert.rejects(deriveLetterId(invalidKey), DecryptionError);
     await assert.rejects(sealLetter(invalidKey, { envelope, letter }), DecryptionError);
   }
 });
@@ -155,6 +159,11 @@ test('HKDF known answers match node:crypto and the access token', async () => {
   assert.equal(derive('secure-brief/v1/letter'), EXPECTED_LETTER_KEY);
   assert.equal(derive('secure-brief/v1/access'), EXPECTED_ACCESS_TOKEN);
   assert.equal(await deriveAccessToken(FIXED_MASTER_KEY), EXPECTED_ACCESS_TOKEN);
+  assert.equal(
+    Buffer.from(hkdfSync('sha256', FIXED_KEY, '', 'secure-brief/v1/id', 16)).toString('hex'),
+    EXPECTED_LETTER_ID.replaceAll('-', ''),
+  );
+  assert.equal(await deriveLetterId(FIXED_MASTER_KEY), EXPECTED_LETTER_ID);
 });
 
 test('blobs built independently with node:crypto can be opened', async () => {

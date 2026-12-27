@@ -1,16 +1,19 @@
 const VERSION = 1;
-const KEY_BYTES = 32;
+const MASTER_KEY_BYTES = 16;
+const DERIVED_KEY_BYTES = 32;
+const LETTER_ID_BYTES = 16;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 const LENGTH_PREFIX_BYTES = 4;
 const PADDING_BLOCK_BYTES = 1024;
-const MASTER_KEY_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+const MASTER_KEY_PATTERN = /^[A-Za-z0-9_-]{22}$/;
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 const INFO = Object.freeze({
   envelope: 'secure-brief/v1/envelope',
   letter: 'secure-brief/v1/letter',
   access: 'secure-brief/v1/access',
+  id: 'secure-brief/v1/id',
 });
 
 const encoder = new TextEncoder();
@@ -24,17 +27,22 @@ export class DecryptionError extends Error {
 }
 
 export function generateMasterKey() {
-  return toBase64Url(crypto.getRandomValues(new Uint8Array(KEY_BYTES)));
+  return toBase64Url(crypto.getRandomValues(new Uint8Array(MASTER_KEY_BYTES)));
 }
 
 export async function sealLetter(masterKey, { envelope, letter }) {
   const baseKey = await importMasterKey(masterKey);
-  const [sealedEnvelope, sealedLetter, accessToken] = await Promise.all([
+  const [id, sealedEnvelope, sealedLetter, accessToken] = await Promise.all([
+    letterIdFrom(baseKey),
     seal(baseKey, INFO.envelope, envelope),
     seal(baseKey, INFO.letter, letter),
     accessTokenFrom(baseKey),
   ]);
-  return { envelope: sealedEnvelope, letter: sealedLetter, accessToken };
+  return { id, envelope: sealedEnvelope, letter: sealedLetter, accessToken };
+}
+
+export async function deriveLetterId(masterKey) {
+  return letterIdFrom(await importMasterKey(masterKey));
 }
 
 export async function deriveAccessToken(masterKey) {
@@ -57,8 +65,17 @@ async function importMasterKey(masterKey) {
 }
 
 async function accessTokenFrom(baseKey) {
-  const bits = await crypto.subtle.deriveBits(hkdfParams(INFO.access), baseKey, KEY_BYTES * 8);
-  return toBase64Url(new Uint8Array(bits));
+  return toBase64Url(await deriveBytes(baseKey, INFO.access, DERIVED_KEY_BYTES));
+}
+
+async function letterIdFrom(baseKey) {
+  const bytes = await deriveBytes(baseKey, INFO.id, LETTER_ID_BYTES);
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+}
+
+async function deriveBytes(baseKey, info, length) {
+  return new Uint8Array(await crypto.subtle.deriveBits(hkdfParams(info), baseKey, length * 8));
 }
 
 async function seal(baseKey, info, content) {
@@ -90,7 +107,7 @@ async function decrypt(key, info, data) {
 }
 
 function deriveContentKey(baseKey, info, usage) {
-  return crypto.subtle.deriveKey(hkdfParams(info), baseKey, { name: 'AES-GCM', length: KEY_BYTES * 8 }, false, [usage]);
+  return crypto.subtle.deriveKey(hkdfParams(info), baseKey, { name: 'AES-GCM', length: DERIVED_KEY_BYTES * 8 }, false, [usage]);
 }
 
 function hkdfParams(info) {

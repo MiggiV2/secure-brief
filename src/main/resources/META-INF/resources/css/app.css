@@ -22,11 +22,15 @@ body {
   min-height: 100vh;
   font: 400 1rem/1.55 var(--ui);
   color: var(--text);
-  background:
-    radial-gradient(60rem 42rem at 38% -6rem, rgb(242 172 88 / .34), rgb(200 110 60 / .12) 45%, transparent 72%) no-repeat,
-    linear-gradient(var(--desk), var(--desk-deep) 60rem) no-repeat,
-    var(--desk-deep);
+  background: var(--desk-deep);
 }
+
+.backdrop { position: fixed; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, transparent, rgb(23 14 19 / .74) 20% 80%, transparent);
+}
+.recipient::before { background: linear-gradient(90deg, transparent 8%, rgb(23 14 19 / .5) 35% 65%, transparent 92%); }
 
 main { padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem) 2rem; }
 h1 { margin: 0; font: 480 clamp(2.1rem, 5vw, 3.4rem)/1.08 var(--display); letter-spacing: -.015em; text-wrap: balance; }
@@ -100,7 +104,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sheet-line-end { width: fit-content; max-width: 100%; margin-left: auto; }
 .sheet-line-end input { flex: 0 1 auto; width: 9em; }
 @supports (field-sizing: content) {
-  .sheet-line-end input { width: auto; min-width: 3em; field-sizing: content; }
+  .sheet-line-end input { width: auto; min-width: 3em; padding-right: .15em; field-sizing: content; }
 }
 
 .tray { grid-area: tray; align-self: start; position: sticky; top: 2rem; display: grid; gap: 1.75rem; }
@@ -187,6 +191,35 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .envelope .wax { position: absolute; left: 50%; top: 56%; translate: -50% -50%; }
 .envelope-names { position: absolute; inset: auto 1.25rem 5%; display: grid; font: 480 1.35rem/1.25 var(--display); overflow-wrap: anywhere; }
 .envelope-names small { font: 500 .92rem/1.4 var(--ui); color: inherit; }
+.envelope-stand { position: relative; width: min(100%, 27rem); }
+.envelope-stand .envelope { width: 100%; }
+.envelope-shadow {
+  position: absolute; inset: auto 6% .55rem; height: 1.6rem; border-radius: 50%; background: rgb(0 0 0 / .7); filter: blur(12px);
+}
+.envelope.is-waiting { transform-origin: 50% 100%; animation: hop 4.8s infinite; }
+.envelope-shadow:has(+ .is-waiting) { animation: hop-shadow 4.8s infinite; }
+.is-waiting .wax { overflow: hidden; }
+.is-waiting .wax::after {
+  content: ""; position: absolute; inset: -20%; translate: -110% 0; rotate: 18deg;
+  background: linear-gradient(90deg, transparent 35%, rgb(255 214 170 / .55) 50%, transparent 65%);
+  animation: glint 4.8s infinite;
+}
+@keyframes hop {
+  0%, 56% { translate: 0 0; rotate: 0deg; scale: 1 1; animation-timing-function: ease-in-out; }
+  61% { translate: 0 0; rotate: 0deg; scale: 1.03 .93; animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  68% { translate: 0 -2.6rem; rotate: -4deg; scale: .985 1.03; animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
+  75% { translate: 0 0; rotate: 0deg; scale: 1.035 .92; animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  81% { translate: 0 -1.1rem; rotate: 3deg; scale: .99 1.02; animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
+  87% { translate: 0 0; rotate: 0deg; scale: 1.02 .96; animation-timing-function: ease-out; }
+  92% { translate: 0 0; scale: .995 1.012; }
+  96%, 100% { translate: 0 0; rotate: 0deg; scale: 1 1; }
+}
+@keyframes hop-shadow {
+  0%, 61%, 75%, 87%, 100% { scale: 1; opacity: 1; }
+  68% { scale: .8 1; opacity: .4; }
+  81% { scale: .9 1; opacity: .7; }
+}
+@keyframes glint { 0%, 22% { translate: -110% 0; } 40%, 100% { translate: 110% 0; } }
 .envelope.is-opening .wax { animation: crack .55s ease-in forwards; }
 .envelope.is-opening .envelope-flap { animation: unfold .6s .45s ease-in-out forwards; }
 .envelope.is-opening { animation: sink .5s 1s ease-in forwards; }
@@ -214,6 +247,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .foot details p { margin-top: .7rem; }
 
 @media (max-width: 60rem) {
+  .backdrop { object-position: 9% 100%; }
+  body::before { background: rgb(23 14 19 / .74); }
+  .recipient::before { background: rgb(23 14 19 / .5); }
   .desk { grid-template-columns: minmax(0, 42rem); grid-template-areas: "intro" "sheet" "tray" "closing"; grid-template-rows: none; }
   .tray { position: static; }
   .fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .25rem; }
@@ -226,6 +262,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 @media print {
   body { background: none; }
+  .backdrop, body::before { display: none; }
   main { padding: 0; }
   .sheet { box-shadow: none; }
   .reading .actions, #fate { display: none; }

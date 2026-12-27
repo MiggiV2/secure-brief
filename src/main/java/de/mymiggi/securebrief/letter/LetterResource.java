@@ -1,0 +1,78 @@
+package de.mymiggi.securebrief.letter;
+
+import java.util.UUID;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+
+import org.jboss.resteasy.reactive.ResponseStatus;
+
+import io.smallrye.common.annotation.Blocking;
+
+import de.mymiggi.securebrief.ratelimit.CreateRateLimited;
+import de.mymiggi.securebrief.ratelimit.ReadRateLimited;
+
+@Path("/api/letters")
+@Produces(MediaType.APPLICATION_JSON)
+@Blocking
+class LetterResource
+{
+	private static final String ACCESS_TOKEN = "X-Access-Token";
+	private static final String MANAGE_TOKEN = "X-Manage-Token";
+
+	private final LetterService service;
+
+	public LetterResource(LetterService service)
+	{
+		this.service = service;
+	}
+
+	@POST
+	@Consumes(MediaType.APPLICATION_JSON)
+	@ResponseStatus(201)
+	@CreateRateLimited
+	public CreatedLetter create(@NotNull @Valid CreateLetterRequest request)
+	{
+		return service.create(request);
+	}
+
+	@GET
+	@Path("/{id}")
+	@ReadRateLimited
+	public LetterStatus status(UUID id)
+	{
+		return service.status(id);
+	}
+
+	@POST
+	@Path("/{id}/open")
+	@ReadRateLimited
+	public OpenedLetter open(UUID id, @HeaderParam(ACCESS_TOKEN) String accessToken)
+	{
+		return service.open(id, accessToken);
+	}
+
+	@POST
+	@Path("/{id}/read")
+	@ReadRateLimited
+	public void confirmRead(UUID id, @HeaderParam(ACCESS_TOKEN) String accessToken)
+	{
+		service.confirmRead(id, accessToken);
+	}
+
+	@DELETE
+	@Path("/{id}")
+	@ReadRateLimited
+	public void delete(UUID id, @HeaderParam(MANAGE_TOKEN) String manageToken)
+	{
+		service.delete(id, manageToken);
+	}
+}

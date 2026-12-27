@@ -18,10 +18,10 @@ export class ApiError extends Error {
   }
 }
 
-export function createLetter({ envelope, letter, accessToken, openAt, retentionDays, burnAfterReading }) {
+export function createLetter({ id, envelope, letter, accessToken, openAt, retentionDays, burnAfterReading }) {
   return request('POST', BASE_PATH, {
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ envelope, letter, accessToken, openAt, retentionDays, burnAfterReading }),
+    body: JSON.stringify({ id, envelope, letter, accessToken, openAt, retentionDays, burnAfterReading }),
   });
 }
 

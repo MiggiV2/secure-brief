@@ -5,8 +5,9 @@ bis zum Öffnungstermin zurück. Der Server sieht nie Schlüssel, Namen oder Tex
 
 ## Link
 
-`https://<host>/b/<uuid>#<masterKey>`: masterKey = 32 Zufallsbytes, base64url ohne Padding.
-Das Fragment wird nie an den Server gesendet.
+`https://<host>/b#<masterKey>`: masterKey = 16 Zufallsbytes (128 Bit), base64url ohne Padding, 22 Zeichen.
+Das Fragment wird nie an den Server gesendet. Die Brief-ID steht nicht im Link, der Browser leitet sie aus dem
+masterKey ab; der masterKey lässt sich aus der ID nicht zurückrechnen.
 
 ## Krypto (Web Crypto, keine Abhängigkeiten)
 
@@ -17,6 +18,7 @@ HKDF-SHA-256 aus masterKey, leeres Salt, `info`:
 | `secure-brief/v1/envelope` | AES-256-GCM-Schlüssel für den Umschlag |
 | `secure-brief/v1/letter` | AES-256-GCM-Schlüssel für den Brief |
 | `secure-brief/v1/access` | 32 Byte Zugriffsnachweis (`accessToken`, base64url) |
+| `secure-brief/v1/id` | 16 Byte Brief-ID, als UUID formatiert |
 
 - IV: 12 Zufallsbytes je Blob. AAD: der jeweilige info-String.
 - Blob-Format: base64url(IV || Chiffretext || Tag), ein einziger String.
@@ -30,14 +32,14 @@ Der Umschlag darf vor dem Termin ausgeliefert werden (eigener Schlüssel), der B
 
 | Aufruf | Antwort |
 | --- | --- |
-| `POST /api/letters` `{envelope, letter, accessToken, openAt, retentionDays, burnAfterReading}` | 201 `{id, manageToken, openAt, expiresAt}` |
+| `POST /api/letters` `{id, envelope, letter, accessToken, openAt, retentionDays, burnAfterReading}` | 201 `{id, manageToken, openAt, expiresAt}` |
 | `GET /api/letters/{id}` | 200 `{state:"SEALED"\|"OPEN", openAt, expiresAt, serverTime, burnAfterReading, envelope}` |
 | `POST /api/letters/{id}/open`, Header `X-Access-Token` | 200 `{letter}`; 403 `{code:"SEALED", openAt}` vor dem Termin |
 | `POST /api/letters/{id}/read`, Header `X-Access-Token` | 204; löscht den Brief, falls burnAfterReading und Termin erreicht, sonst ohne Wirkung |
 | `DELETE /api/letters/{id}`, Header `X-Manage-Token` | 204 |
 
 - Zeiten: ISO-8601 UTC. Fehlerkörper immer `{code, message}`, bei SEALED zusätzlich `openAt`.
-- Codes: `VALIDATION` 400, `SEALED` 403, `NOT_FOUND` 404, `TOO_LARGE` 413, `RATE_LIMITED` 429 (mit `Retry-After`).
+- Codes: `VALIDATION` 400, `SEALED` 403, `NOT_FOUND` 404, `CONFLICT` 409 (ID existiert bereits), `TOO_LARGE` 413, `RATE_LIMITED` 429 (mit `Retry-After`).
 - Unbekannt, abgelaufen, verbrannt und falsches Token sind ununterscheidbar: 404.
 - Der Server speichert nur SHA-256 von accessToken und manageToken, Vergleich in konstanter Zeit.
 - openAt darf jetzt oder in der Vergangenheit liegen (sofort lesbar). expiresAt = max(jetzt, openAt) + retentionDays.
@@ -45,8 +47,8 @@ Der Umschlag darf vor dem Termin ausgeliefert werden (eigener Schlüssel), der B
 
 ## Seiten (Qute)
 
-`GET /` schreiben, `GET /b/{id}` öffnen (rendert immer gleich, ohne DB-Zugriff).
-Statische Dateien unter `src/main/resources/META-INF/resources/`: `js/`, `css/`, `fonts/`.
+`GET /` schreiben, `GET /b` öffnen (rendert immer gleich, ohne DB-Zugriff).
+Statische Dateien unter `src/main/resources/META-INF/resources/`: `js/`, `css/`, `fonts/`, `media/`.
 Kein Inline-Skript, kein Inline-Style, keine externen Requests.
 
 ## Konfiguration (Präfix `brief`)
@@ -66,5 +68,5 @@ Client-IP; IPv6 wird auf /64 zusammengefasst.
 ## Sprache
 
 Deutsch und Englisch, ausgewählt über `Accept-Language` (Fallback Englisch). Texte liegen im Qute Message Bundle
-`de.mymiggi.securebrief.i18n.AppMessages` (Englisch als Default, Deutsch in `messages/msg_de.properties`).
+`de.mymiggi.securebrief.page.AppMessages` (Englisch als Default, Deutsch in `messages/msg_de.properties`).
 Die Seiten setzen `Vary: Accept-Language`.

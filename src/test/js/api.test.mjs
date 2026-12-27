@@ -33,6 +33,7 @@ test('createLetter posts exactly the contract fields and never the master key', 
   const created = { id: ID, manageToken: 'manage', openAt: '2030-01-01T00:00:00Z', expiresAt: '2030-04-01T00:00:00Z' };
   respond = () => json(201, created);
   const payload = {
+    id: ID,
     envelope: 'e',
     letter: 'l',
     accessToken: 'a',

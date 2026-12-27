@@ -1,5 +1,5 @@
 import { confirmRead, getLetter, openLetterRemote } from "./api.js";
-import { DecryptionError, deriveAccessToken, openEnvelope, openLetter } from "./crypto.js";
+import { DecryptionError, deriveAccessToken, deriveLetterId, openEnvelope, openLetter } from "./crypto.js";
 import { addressee, applyStationery, describeError, formatDate, formatDuration, showEnvelope } from "./stationery.js";
 
 const OPENING_MS = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1500;
@@ -7,13 +7,14 @@ const POLL_FLOOR_MS = 1000;
 
 const messages = document.querySelector("#app").dataset;
 const lang = document.documentElement.lang;
-const id = location.pathname.split("/").filter(Boolean).at(-1);
 const masterKey = location.hash.slice(1);
 const views = ["loading", "closed", "opened", "failed"];
+const envelopeElement = document.querySelector("#envelope");
 const openButton = document.querySelector("#open");
 const statusLine = document.querySelector("#status");
 const countdownLine = document.querySelector("#countdown");
 
+let id;
 let info;
 let ticking;
 
@@ -46,6 +47,7 @@ function handleError(error) {
 
 function showReady() {
   clearInterval(ticking);
+  envelopeElement.classList.remove("is-waiting");
   statusLine.textContent = messages.msgReadyHint;
   countdownLine.hidden = true;
   openButton.hidden = false;
@@ -56,6 +58,7 @@ function showCountdown() {
   const opensAt = Date.parse(info.openAt);
   statusLine.textContent = `${messages.msgSealedUntil} ${formatDate(info.openAt, lang)}`;
   countdownLine.hidden = false;
+  envelopeElement.classList.add("is-waiting");
   openButton.hidden = true;
   const tick = () => {
     const remaining = opensAt - Date.now() - clockOffset;
@@ -72,6 +75,7 @@ function showCountdown() {
 
 async function load() {
   try {
+    id = await deriveLetterId(masterKey);
     info = await getLetter(id);
     const envelope = await openEnvelope(masterKey, info.envelope);
     showEnvelope(document.querySelector("#closed"), envelope, messages);
@@ -114,7 +118,7 @@ async function breakSeal() {
     const accessToken = await deriveAccessToken(masterKey);
     const { letter: blob } = await openLetterRemote(id, accessToken);
     renderLetter(await openLetter(masterKey, blob));
-    document.querySelector("#envelope").classList.add("is-opening");
+    envelopeElement.classList.add("is-opening");
     await wait(OPENING_MS);
     show("opened");
     document.querySelector("#sheet").focus({ preventScroll: true });
