@@ -71,7 +71,7 @@ node --test 'src/test/js/**/*.test.mjs'     # JavaScript-Tests, ohne npm install
 | `BRIEF_RATE_LIMIT_ENABLED` | `true` | Rate-Limit ein- oder ausschalten |
 | `BRIEF_RATE_LIMIT_CREATE_MAX` / `BRIEF_RATE_LIMIT_CREATE_WINDOW` | `10` / `1h` | neue Briefe pro IP und Zeitfenster |
 | `BRIEF_RATE_LIMIT_READ_MAX` / `BRIEF_RATE_LIMIT_READ_WINDOW` | `120` / `1m` | übrige API-Aufrufe pro IP und Zeitfenster |
-| `BRIEF_RATE_LIMIT_MAX_TRACKED_CLIENTS` | `50000` | höchstens gleichzeitig gezählte Clients je Limit |
+| `BRIEF_RATE_LIMIT_MAX_TRACKED_CLIENTS` | `50000` | höchstens gleichzeitig gezählte Clients beim Limit für übrige API-Aufrufe |
 | `BRIEF_LETTER_MAX_CIPHERTEXT_BYTES` | `65536` | maximale Größe des Chiffretexts |
 | `BRIEF_LETTER_MAX_OPEN_DELAY` | `3650d` | wie weit der Termin in der Zukunft liegen darf |
 | `BRIEF_LETTER_DEFAULT_RETENTION_DAYS` | `14` | Aufbewahrung nach dem Termin |
@@ -79,8 +79,9 @@ node --test 'src/test/js/**/*.test.mjs'     # JavaScript-Tests, ohne npm install
 | `BRIEF_CLEANUP_INTERVAL` | `1h` | Abstand, in dem abgelaufene Briefe und Rate-Limit-Zähler gelöscht werden |
 
 IPv6-Adressen werden für das Rate-Limit auf /64 zusammengefasst. Hinter einem Reverse-Proxy muss
-`QUARKUS_HTTP_PROXY_TRUSTED_PROXIES` passen, sonst teilen sich alle Besucher ein Limit. Die Zähler liegen im Speicher und
-gelten je Instanz.
+`QUARKUS_HTTP_PROXY_TRUSTED_PROXIES` passen, sonst teilen sich alle Besucher ein Limit. Das Limit für neue
+Briefe zählt in Postgres und gilt über alle Instanzen zusammen. Das Limit für übrige API-Aufrufe zählt im Speicher und
+gilt je Instanz.
 
 ## Images
 
@@ -114,11 +115,15 @@ Das Repository liegt auf [Forgejo](https://code.mymiggi.de/Miggi/secure-brief) u
 | Tabelle `letter`: `letter` | Text, Namen, Gestaltung | nein (Chiffretext) | mit dem Brief |
 | Tabelle `letter`: `access_token_hash`, `manage_token_hash` | SHA-256 der Tokens | nur der Hash | mit dem Brief |
 | Tabelle `letter`: `id`, `open_at`, `expires_at`, `burn_after_reading` | Kennung, Termine, Löschoption | ja | mit dem Brief |
-| Arbeitsspeicher (Rate-Limit) | Client-IP (IPv6 nur /64) und Anzahl der Aufrufe | ja | nach Ablauf des Zeitfensters beim nächsten stündlichen Aufräumlauf, sonst bei Verdrängung oder Neustart |
+| Tabelle `create_quota` (Rate-Limit für neue Briefe) | SHA-256 der Client-IP (IPv6 nur /64), Anzahl der Aufrufe, Ende des Zeitfensters | ja, bei IPv4 lässt sich die Adresse durch Ausprobieren ermitteln | nach Ablauf des Zeitfensters beim nächsten stündlichen Aufräumlauf |
+| Arbeitsspeicher (Rate-Limit für übrige Aufrufe) | Client-IP (IPv6 nur /64) und Anzahl der Aufrufe | ja | nach Ablauf des Zeitfensters beim nächsten stündlichen Aufräumlauf, sonst bei Verdrängung oder Neustart |
 | Browser des Absenders (`localStorage`, nur auf Wunsch) | Schlüssel, Verwaltungs-Token, Namen, Papier, Termine | nein (verlässt den Browser nicht) | „Liste vergessen“, Löschen des Briefs oder der Browserdaten |
 
 Ein Brief wird gelöscht, wenn seine Frist abläuft (stündlicher Aufräumlauf, ab Ablauf nicht mehr abrufbar), über
-„Brief zurückziehen“ direkt nach dem Versiegeln, über „Deine Briefe“ (per API mit dem Verwaltungs-Token) oder, falls gewählt, nach bestätigtem Lesen. Die Anwendung speichert keine IP-Adressen in der Datenbank.
+„Brief zurückziehen“ direkt nach dem Versiegeln, über „Deine Briefe“ (per API mit dem Verwaltungs-Token) oder, falls gewählt, nach bestätigtem Lesen. In der Datenbank steht
+die Client-IP nur als Hash für das Rate-Limit, ohne gespeicherte Verknüpfung zum Brief. Die Tabelle ist `UNLOGGED`: Ihre Änderungen stehen nicht im
+WAL, und nach einem Absturz oder Failover ist sie leer. Backups können sie trotzdem enthalten, etwa `pg_dump` (ohne
+`--no-unlogged-table-data`) oder Volume-Snapshots.
 Ein vorgeschalteter Reverse-Proxy kann eigene Zugriffslogs führen.
 
 ## Lizenz

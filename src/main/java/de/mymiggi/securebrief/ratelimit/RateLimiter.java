@@ -40,7 +40,7 @@ class RateLimiter
 		}
 		if (current.calls() >= max)
 		{
-			return OptionalLong.of(secondsUntil(now, current.endsAt()));
+			return OptionalLong.of(current.secondsLeft(now));
 		}
 		windows.put(client, new RateWindow(current.endsAt(), current.calls() + 1));
 		return OptionalLong.empty();
@@ -55,10 +55,5 @@ class RateLimiter
 	synchronized int trackedClients()
 	{
 		return windows.size();
-	}
-
-	private static long secondsUntil(Instant now, Instant end)
-	{
-		return Duration.between(now, end).plusNanos(999_999_999).toSeconds();
 	}
 }

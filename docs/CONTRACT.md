@@ -76,6 +76,8 @@ gespeichert. Beim Bearbeiten bleiben masterKey, ID und Link gleich, jeder Blob b
 
 `create` zählt `POST /api/letters`, `read` alle übrigen `/api/letters/**`-Aufrufe. Schlüssel ist die
 Client-IP; IPv6 wird auf /64 zusammengefasst.
+`create` zählt in Postgres (Tabelle `create_quota`, SHA-256 des Schlüssels) und gilt über alle Instanzen zusammen, `read`
+zählt im Speicher je Instanz. `max-tracked-clients` betrifft nur `read`.
 
 ## Sprache
 

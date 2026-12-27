@@ -11,14 +11,14 @@ import io.quarkus.scheduler.Scheduled;
 class RateLimiters
 {
 	private final boolean enabled;
-	private final RateLimiter create;
+	private final SharedRateLimiter create;
 	private final RateLimiter read;
 
-	public RateLimiters(RateLimitConfig config, Clock clock)
+	public RateLimiters(RateLimitConfig config, SharedRateLimiter create, Clock clock)
 	{
 		this.enabled = config.enabled();
-		this.create = limiter(config.create(), config.maxTrackedClients(), clock);
-		this.read = limiter(config.read(), config.maxTrackedClients(), clock);
+		this.create = create;
+		this.read = new RateLimiter(config.read().max(), config.read().window(), config.maxTrackedClients(), clock);
 	}
 
 	public OptionalLong tryCreate(String client)
@@ -34,12 +34,7 @@ class RateLimiters
 	@Scheduled(every = "{brief.cleanup.interval}")
 	void forgetExpired()
 	{
-		create.forgetExpired();
 		read.forgetExpired();
-	}
-
-	private static RateLimiter limiter(RateLimitConfig.Quota quota, int maxTrackedClients, Clock clock)
-	{
-		return new RateLimiter(quota.max(), quota.window(), maxTrackedClients, clock);
+		create.forgetExpired();
 	}
 }
