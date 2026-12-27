@@ -5,6 +5,12 @@ weitergegeben über einen geheimen Link.
 
 Produktiv: <https://brief.ha1nz.de>
 
+![Brief schreiben: rosa Briefpapier auf einem winterlichen Schreibtisch, daneben Schrift, Papier und Tinte](docs/screenshots/schreiben.webp)
+
+| Bis zum Termin | Danach |
+| --- | --- |
+| ![Versiegelter Umschlag mit Wachssiegel und Countdown](docs/screenshots/warten.webp) | ![Geöffneter Brief in Handschrift](docs/screenshots/lesen.webp) |
+
 1. Brief schreiben, Papier, Tinte und Schrift wählen, Öffnungstermin festlegen.
 2. Der Browser verschlüsselt den Brief und zeigt den geheimen Link. Solange diese Seite offen ist, lässt
    sich der Brief dort zurückziehen.
@@ -34,7 +40,10 @@ Termin, höchstens 365). Die Oberfläche ist Deutsch oder Englisch, je nach Brow
 - **Ein bösartiger oder übernommener Server könnte manipuliertes JavaScript ausliefern** und so Schlüssel oder Text
   abgreifen.
 - **Datenbank-Backups können gelöschte Chiffretexte noch einige Zeit enthalten.**
-- Löschen nach dem Lesen verhindert keine Kopien oder Screenshots.
+- Löschen nach dem Lesen verhindert keine Kopien oder Screenshots. Der Browser des Empfängers löst es aus: Wer den Link
+  hat und die API direkt aufruft, kann den Brief lesen, ohne ihn zu löschen.
+- **Der Link beweist nicht, wer geschrieben hat.** Ist ein Brief gelöscht, kann jeder mit dem Link unter derselben Adresse
+  einen neuen ablegen.
 
 Format und API sind in [docs/CONTRACT.md](docs/CONTRACT.md) festgelegt.
 
@@ -63,7 +72,7 @@ node --test 'src/test/js/**/*.test.mjs'     # JavaScript-Tests, ohne npm install
 | `BRIEF_LETTER_MAX_OPEN_DELAY` | `3650d` | wie weit der Termin in der Zukunft liegen darf |
 | `BRIEF_LETTER_DEFAULT_RETENTION_DAYS` | `14` | Aufbewahrung nach dem Termin |
 | `BRIEF_LETTER_MAX_RETENTION_DAYS` | `365` | höchste wählbare Aufbewahrung |
-| `BRIEF_CLEANUP_INTERVAL` | `1h` | Abstand, in dem abgelaufene Briefe gelöscht werden |
+| `BRIEF_CLEANUP_INTERVAL` | `1h` | Abstand, in dem abgelaufene Briefe und Rate-Limit-Zähler gelöscht werden |
 
 IPv6-Adressen werden für das Rate-Limit auf /64 zusammengefasst. Hinter einem Reverse-Proxy muss
 `QUARKUS_HTTP_PROXY_TRUSTED_PROXIES` passen, sonst teilen sich alle Besucher ein Limit. Die Zähler liegen im Speicher und
@@ -101,7 +110,7 @@ Das Repository liegt auf [Forgejo](https://code.mymiggi.de/Miggi/secure-brief) u
 | Tabelle `letter`: `letter` | Text, Namen, Gestaltung | nein (Chiffretext) | mit dem Brief |
 | Tabelle `letter`: `access_token_hash`, `manage_token_hash` | SHA-256 der Tokens | nur der Hash | mit dem Brief |
 | Tabelle `letter`: `id`, `open_at`, `expires_at`, `burn_after_reading` | Kennung, Termine, Löschoption | ja | mit dem Brief |
-| Arbeitsspeicher (Rate-Limit) | Client-IP (IPv6 nur /64) und Anzahl der Aufrufe | ja | bei Verdrängung durch neue Clients oder Neustart |
+| Arbeitsspeicher (Rate-Limit) | Client-IP (IPv6 nur /64) und Anzahl der Aufrufe | ja | nach Ablauf des Zeitfensters beim nächsten stündlichen Aufräumlauf, sonst bei Verdrängung oder Neustart |
 
 Ein Brief wird gelöscht, wenn seine Frist abläuft (stündlicher Aufräumlauf, ab Ablauf nicht mehr abrufbar), über
 „Brief zurückziehen“ direkt nach dem Versiegeln (per API mit dem Verwaltungs-Token) oder, falls gewählt, nach bestätigtem Lesen. Die Anwendung speichert keine IP-Adressen in der Datenbank.

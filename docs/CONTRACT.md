@@ -39,7 +39,8 @@ Der Umschlag darf vor dem Termin ausgeliefert werden (eigener Schlüssel), der B
 | `DELETE /api/letters/{id}`, Header `X-Manage-Token` | 204 |
 
 - Zeiten: ISO-8601 UTC. Fehlerkörper immer `{code, message}`, bei SEALED zusätzlich `openAt`.
-- Codes: `VALIDATION` 400, `SEALED` 403, `NOT_FOUND` 404, `CONFLICT` 409 (ID existiert bereits), `TOO_LARGE` 413, `RATE_LIMITED` 429 (mit `Retry-After`).
+- Codes: `VALIDATION` 400, `SEALED` 403, `NOT_FOUND` 404, `CONFLICT` 409 (ID existiert bereits), `TOO_LARGE` 413, `RATE_LIMITED` 429 (mit `Retry-After`), `INTERNAL` 500. Übrige 4xx wie 405 und 415 tragen `VALIDATION`.
+- Ausnahme: Ein zu großer Body ohne `Content-Length` (chunked) ergibt 413 ohne Fehlerkörper.
 - Unbekannt, abgelaufen, verbrannt und falsches Token sind ununterscheidbar: 404.
 - Der Server speichert nur SHA-256 von accessToken und manageToken, Vergleich in konstanter Zeit.
 - openAt darf jetzt oder in der Vergangenheit liegen (sofort lesbar). expiresAt = max(jetzt, openAt) + retentionDays.
@@ -58,6 +59,8 @@ Kein Inline-Skript, kein Inline-Style, keine externen Requests.
 | `brief.rate-limit.enabled` | `BRIEF_RATE_LIMIT_ENABLED` | true |
 | `brief.rate-limit.create.max` / `.window` | `BRIEF_RATE_LIMIT_CREATE_MAX` / `_WINDOW` | 10 / 1h |
 | `brief.rate-limit.read.max` / `.window` | `BRIEF_RATE_LIMIT_READ_MAX` / `_WINDOW` | 120 / 1m |
+| `brief.rate-limit.max-tracked-clients` | `BRIEF_RATE_LIMIT_MAX_TRACKED_CLIENTS` | 50000 |
+| `brief.cleanup.interval` | `BRIEF_CLEANUP_INTERVAL` | 1h |
 | `brief.letter.max-ciphertext-bytes` | `BRIEF_LETTER_MAX_CIPHERTEXT_BYTES` | 65536 |
 | `brief.letter.max-open-delay` | `BRIEF_LETTER_MAX_OPEN_DELAY` | 3650d |
 | `brief.letter.default-retention-days` / `max-retention-days` | entsprechend | 14 / 365 |

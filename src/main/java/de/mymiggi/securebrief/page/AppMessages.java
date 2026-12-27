@@ -139,7 +139,7 @@ interface AppMessages
 	@Message("How private is this?")
 	String howTitle();
 
-	@Message("Names and text are encrypted in your browser. The server only stores data it cannot read.")
+	@Message("Names and text are encrypted in your browser. The server only ever sees them encrypted and cannot read them.")
 	String howEncrypted();
 
 	@Message("The key is the part of the link after the # sign. Browsers never send that part to the server.")
@@ -223,7 +223,7 @@ interface AppMessages
 	@Message("Your letter may be opened now.")
 	String readyHint();
 
-	@Message("This letter can be read only once and is deleted afterwards.")
+	@Message("This letter is deleted from the server once you have read it.")
 	String burnHint();
 
 	@Message("Break the seal")

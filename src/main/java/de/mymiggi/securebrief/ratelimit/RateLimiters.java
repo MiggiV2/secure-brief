@@ -5,6 +5,8 @@ import java.util.OptionalLong;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
+import io.quarkus.scheduler.Scheduled;
+
 @ApplicationScoped
 class RateLimiters
 {
@@ -27,6 +29,13 @@ class RateLimiters
 	public OptionalLong tryRead(String client)
 	{
 		return enabled ? read.tryAcquire(client) : OptionalLong.empty();
+	}
+
+	@Scheduled(every = "{brief.cleanup.interval}")
+	void forgetExpired()
+	{
+		create.forgetExpired();
+		read.forgetExpired();
 	}
 
 	private static RateLimiter limiter(RateLimitConfig.Quota quota, int maxTrackedClients, Clock clock)

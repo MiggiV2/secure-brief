@@ -33,6 +33,24 @@ class RateLimiterTest
 	}
 
 	@Test
+	void shouldForgetOnlyClientsWhoseWindowHasEnded()
+	{
+		// given
+		RateLimiter limiter = new RateLimiter(1, Duration.ofMinutes(10), 10, clock);
+		limiter.tryAcquire("old");
+		clock.advance(Duration.ofMinutes(6));
+		limiter.tryAcquire("recent");
+		clock.advance(Duration.ofMinutes(5));
+
+		// when
+		limiter.forgetExpired();
+
+		// then
+		assertEquals(1, limiter.trackedClients());
+		assertTrue(limiter.tryAcquire("recent").isPresent());
+	}
+
+	@Test
 	void shouldReportAtLeastOneSecondUntilRetry()
 	{
 		// given

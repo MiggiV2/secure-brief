@@ -46,6 +46,12 @@ class RateLimiter
 		return OptionalLong.empty();
 	}
 
+	synchronized void forgetExpired()
+	{
+		Instant now = clock.instant();
+		windows.values().removeIf(window -> !now.isBefore(window.endsAt()));
+	}
+
 	synchronized int trackedClients()
 	{
 		return windows.size();
