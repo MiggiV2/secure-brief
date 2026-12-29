@@ -14,8 +14,8 @@ Produktiv: <https://brief.ha1nz.de>
 1. Brief schreiben, Papier, Tinte und Schrift wählen, Öffnungstermin festlegen.
 2. Der Browser verschlüsselt den Brief und zeigt den geheimen Link. Solange diese Seite offen ist, lässt
    sich der Brief dort zurückziehen.
-   Mit „In diesem Browser merken“ erscheint er unter „Deine Briefe“ (`/letters`) und lässt sich dort bis zum Termin
-   bearbeiten, jederzeit löschen und sein Link erneut kopieren.
+   Der Browser merkt sich den Brief unter „Deine Briefe“ (`/letters`). Dort lässt er sich bis zum Termin bearbeiten,
+   jederzeit löschen und sein Link erneut kopieren. „Nicht merken“ nimmt ihn wieder aus der Liste.
 3. Wer den Link hat, sieht bis zum Termin nur den versiegelten Umschlag und kann danach den Brief lesen.
 
 Auf Wunsch wird der Brief nach dem Lesen gelöscht, sonst nach Ablauf der Aufbewahrungsfrist (Standard: 14 Tage nach dem
@@ -42,7 +42,8 @@ Termin, höchstens 365). Die Oberfläche ist Deutsch oder Englisch, je nach Brow
 - **Ein bösartiger oder übernommener Server könnte manipuliertes JavaScript ausliefern** und so Schlüssel oder Text
   abgreifen.
 - **Gemerkte Briefe liegen samt Schlüssel unverschlüsselt im Browser-Speicher.** Wer Zugriff auf das Gerät oder das
-  Browser-Profil hat, kann sie öffnen, ändern und löschen. Ohne den Klick auf „Merken“ wird nichts gespeichert.
+  Browser-Profil hat, kann sie öffnen, ändern und löschen. Das Merken ist voreingestellt; an fremden
+  Geräten sollte man nach dem Versiegeln „Nicht merken“ wählen.
 - **Datenbank-Backups können gelöschte Chiffretexte noch einige Zeit enthalten.**
 - Löschen nach dem Lesen verhindert keine Kopien oder Screenshots. Der Browser des Empfängers löst es aus: Wer den Link
   hat und die API direkt aufruft, kann den Brief lesen, ohne ihn zu löschen.
@@ -118,7 +119,7 @@ Das Repository liegt auf [Forgejo](https://code.mymiggi.de/Miggi/secure-brief) u
 | Tabelle `create_quota` (Rate-Limit für neue Briefe) | SHA-256 der Client-IP (IPv6 nur /64), Anzahl der Aufrufe, Ende des Zeitfensters | ja, bei IPv4 lässt sich die Adresse durch Ausprobieren ermitteln | nach Ablauf des Zeitfensters beim nächsten stündlichen Aufräumlauf |
 | Arbeitsspeicher (Rate-Limit für übrige Aufrufe) | Client-IP (IPv6 nur /64) und Anzahl der Aufrufe | ja | nach Ablauf des Zeitfensters beim nächsten stündlichen Aufräumlauf, sonst bei Verdrängung oder Neustart |
 | Metrik `brief_letter_creations_total` (Arbeitsspeicher, per Prometheus abrufbar) | Anzahl erstellter Briefe, ohne Kennung oder IP | ja | bei Neustart; in Prometheus nach dessen Aufbewahrungsfrist |
-| Browser des Absenders (`localStorage`, nur auf Wunsch) | Schlüssel, Verwaltungs-Token, Namen, Papier, Termine | nein (verlässt den Browser nicht) | „Liste vergessen“, Löschen des Briefs oder der Browserdaten |
+| Browser des Absenders (`localStorage`, voreingestellt) | Schlüssel, Verwaltungs-Token, Namen, Papier, Termine | nein (verlässt den Browser nicht) | „Nicht merken“, „Liste vergessen“, Löschen des Briefs oder der Browserdaten |
 
 Ein Brief wird gelöscht, wenn seine Frist abläuft (stündlicher Aufräumlauf, ab Ablauf nicht mehr abrufbar), über
 „Brief zurückziehen“ direkt nach dem Versiegeln, über „Deine Briefe“ (per API mit dem Verwaltungs-Token) oder, falls gewählt, nach bestätigtem Lesen. In der Datenbank steht

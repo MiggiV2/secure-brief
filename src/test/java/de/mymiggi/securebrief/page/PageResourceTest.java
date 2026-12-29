@@ -169,6 +169,22 @@ class PageResourceTest
 			.body(containsString("data-msg-length-over=\"" + over + "\""));
 	}
 
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+		"de | In diesem Browser gemerkt: | Nicht merken",
+		"en | Remembered in this browser: | Do not remember"
+	})
+	void shouldOfferToForgetLetterThatIsRememberedByDefault(String language, String remembered, String forget)
+	{
+		// when & then
+		given().header("Accept-Language", language).get("/")
+			.then()
+			.statusCode(200)
+			.body(containsString("<span id=\"remember-box\" hidden>"))
+			.body(containsString(remembered))
+			.body(containsString("<button class=\"quiet\" id=\"forget\" type=\"button\">" + forget + "</button>"));
+	}
+
 	@Test
 	void shouldNotAdvertiseCanonicalUrlThatWouldDropTheKey()
 	{

@@ -112,7 +112,7 @@ interface AppMessages
 	@Message("Secret link")
 	String linkLabel();
 
-	@Message("The key is part of this link and we do not have it. Copy the link now: it cannot be recovered later. Anyone who has it can read the letter once it opens.")
+	@Message("The key is part of this link and we do not have it. If you lose the link, we cannot recover it. Anyone who has it can read the letter once it opens.")
 	String linkHint();
 
 	@Message("Copy link")
@@ -196,8 +196,14 @@ interface AppMessages
 	@Message("Lets you edit or delete it later. The key is then stored on this device.")
 	String rememberHint();
 
-	@Message("Remembered.")
+	@Message("Remembered in this browser:")
 	String remembered();
+
+	@Message("You can edit or delete it there. The key is stored on this device for that.")
+	String rememberedHint();
+
+	@Message("Do not remember")
+	String forgetButton();
 
 	@Message("This browser does not allow storing the letter.")
 	String rememberFailed();
@@ -214,7 +220,7 @@ interface AppMessages
 	@Message("Write a new letter")
 	String shelfNew();
 
-	@Message("Nothing here yet. After sealing a letter you can remember it in this browser.")
+	@Message("Nothing here yet. Letters you seal are remembered in this browser.")
 	String shelfEmpty();
 
 	@Message("Still sealed")

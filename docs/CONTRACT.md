@@ -61,7 +61,7 @@ Kein Inline-Skript, kein Inline-Style, keine externen Requests.
 
 ## Gemerkte Briefe (nur im Browser)
 
-`localStorage`, Schlüssel `secure-brief/letters`, erst nach Klick auf „In diesem Browser merken“: Liste aus
+`localStorage`, Schlüssel `secure-brief/letters`, automatisch nach dem Versiegeln, abwählbar mit „Nicht merken“: Liste aus
 `{id, masterKey, manageToken, to, from, paper, openAt, expiresAt, burnAfterReading, gone?}`. Der Brieftext wird nicht
 gespeichert. Beim Bearbeiten bleiben masterKey, ID und Link gleich, jeder Blob bekommt einen neuen IV.
 

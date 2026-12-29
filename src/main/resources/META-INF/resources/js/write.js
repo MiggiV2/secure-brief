@@ -140,9 +140,10 @@ function showSealed({ id, manageToken, expiresAt }, masterKey, draft) {
   document.querySelector("#copy").addEventListener("click", (event) => copyLink(event.currentTarget, linkInput));
   offerShare(link);
   document.querySelector("#withdraw").addEventListener("click", () => withdraw(id, manageToken));
-  document
-    .querySelector("#remember")
-    .addEventListener("click", () => remember({ id, masterKey, manageToken, expiresAt, ...summaryOf(draft) }));
+  const entry = { id, masterKey, manageToken, expiresAt, ...summaryOf(draft) };
+  document.querySelector("#remember").addEventListener("click", () => remember(entry));
+  document.querySelector("#forget").addEventListener("click", () => forget(id));
+  remember(entry);
 }
 
 function summaryOf({ openAt: date, burnAfterReading, envelope: { to, from, paper } }) {
@@ -150,15 +151,26 @@ function summaryOf({ openAt: date, burnAfterReading, envelope: { to, from, paper
 }
 
 function remember(entry) {
+  const errorSlot = document.querySelector("#sealed-error");
+  errorSlot.textContent = "";
   try {
     shelf.remember(entry);
+    showRemembered(true);
   } catch {
-    document.querySelector("#sealed-error").textContent = messages.msgRememberFailed;
-    return;
+    errorSlot.textContent = messages.msgRememberFailed;
+    showRemembered(false);
   }
-  document.querySelector("#remember-box").hidden = true;
-  document.querySelector("#remembered").hidden = false;
-  document.querySelector("#withdraw-hint").hidden = true;
+}
+
+function forget(id) {
+  shelf.forget(id);
+  showRemembered(false);
+}
+
+function showRemembered(remembered) {
+  document.querySelector("#remember-box").hidden = remembered;
+  document.querySelector("#remembered").hidden = !remembered;
+  document.querySelector("#withdraw-hint").hidden = remembered;
 }
 
 async function copyLink(button, linkInput) {
