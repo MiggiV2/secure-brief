@@ -21,6 +21,7 @@ const messages = {
   msgErrorTooLarge: "Zu lang",
   msgErrorOpen: "Schon offen",
   msgErrorGone: "Weg",
+  msgErrorBot: "Kein Mensch",
   msgErrorGeneric: "Fehler",
   msgLengthLeft: "Noch %s Zeichen",
   msgLengthOver: "%s Zeichen zu lang",
@@ -153,6 +154,8 @@ test("describes errors for people", () => {
     describeError({ status: 409 }, messages, "de"),
     describeError({ status: 404 }, messages, "de"),
     describeError({ status: 404 }, { msgErrorGeneric: "Fehler" }, "de"),
+    describeError({ status: 403, code: "BOT_CHECK" }, messages, "de"),
+    describeError({ code: "BOT_CHECK" }, messages, "de"),
   ];
 
   // then
@@ -165,6 +168,8 @@ test("describes errors for people", () => {
     "Schon offen",
     "Weg",
     "Fehler",
+    "Kein Mensch",
+    "Kein Mensch",
   ]);
 });
 

@@ -12,6 +12,7 @@ import {
   letterLink,
   showEnvelope,
 } from "./stationery.js";
+import { createBotCheck } from "./turnstile.js";
 
 const DAY = 86_400_000;
 const RETENTION_CHOICES = [1, 7, 14, 30, 90, 180, 365];
@@ -31,6 +32,7 @@ const sealButton = document.querySelector("#seal-button");
 const sealLabel = document.querySelector("#seal-label");
 
 const shelf = browserShelf();
+const checkForBot = createBotCheck({ siteKey: messages.turnstileSiteKey, container: "#bot-check", lang });
 const editId = new URLSearchParams(location.hash.slice(1)).get("edit");
 const editing = shelf.find(editId);
 
@@ -232,8 +234,9 @@ async function seal(event) {
 }
 
 async function sendLetter(draft) {
+  const botToken = await checkForBot();
   const masterKey = generateMasterKey();
-  const created = await createLetter({ ...(await sealLetter(masterKey, draft)), ...termsOf(draft) });
+  const created = await createLetter({ ...(await sealLetter(masterKey, draft)), ...termsOf(draft) }, botToken);
   showSealed(created, masterKey, draft);
 }
 

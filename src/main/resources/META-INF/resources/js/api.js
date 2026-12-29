@@ -19,9 +19,9 @@ export class ApiError extends Error {
   }
 }
 
-export function createLetter({ id, envelope, letter, accessToken, openAt, retentionDays, burnAfterReading }) {
+export function createLetter({ id, envelope, letter, accessToken, openAt, retentionDays, burnAfterReading }, botToken) {
   return request('POST', BASE_PATH, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(botToken && { 'X-Turnstile-Token': botToken }) },
     body: JSON.stringify({ id, envelope, letter, accessToken, openAt, retentionDays, burnAfterReading }),
   });
 }

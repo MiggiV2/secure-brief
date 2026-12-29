@@ -31,7 +31,7 @@ Termin, höchstens 365). Die Oberfläche ist Deutsch oder Englisch, je nach Brow
 - Der Brief-Chiffretext wird erst ab dem Termin und nur gegen einen aus dem Schlüssel abgeleiteten Zugriffsnachweis
   ausgeliefert. Der Umschlag (Namen, Papier) hat einen eigenen Schlüssel und ist mit dem Link sofort lesbar.
 - Zugriffs- und Verwaltungs-Token liegen nur als SHA-256 in der Datenbank.
-- Anfragen sind pro Client-IP begrenzt.
+- Anfragen sind pro Client-IP begrenzt. Optional prüft Cloudflare Turnstile neue Briefe auf Bots.
 
 ### Grenzen
 
@@ -41,6 +41,9 @@ Termin, höchstens 365). Die Oberfläche ist Deutsch oder Englisch, je nach Brow
   im Chat stehen bleiben. Geht er verloren, ist der Brief nicht wiederherstellbar.
 - **Ein bösartiger oder übernommener Server könnte manipuliertes JavaScript ausliefern** und so Schlüssel oder Text
   abgreifen.
+- **Mit eingeschalteter Bot-Prüfung läuft beim Versiegeln ein Skript von Cloudflare auf der Schreibseite.** Es könnte
+  technisch den Klartext und die Schlüssel gemerkter Briefe lesen, man muss also auch Cloudflare vertrauen. Ohne die
+  Prüfung lädt die App nichts von Dritten.
 - **Gemerkte Briefe liegen samt Schlüssel unverschlüsselt im Browser-Speicher.** Wer Zugriff auf das Gerät oder das
   Browser-Profil hat, kann sie öffnen, ändern und löschen. Das Merken ist voreingestellt; an fremden
   Geräten sollte man nach dem Versiegeln „Nicht merken“ wählen.
@@ -77,12 +80,28 @@ node --test 'src/test/js/**/*.test.mjs'     # JavaScript-Tests, ohne npm install
 | `BRIEF_LETTER_MAX_OPEN_DELAY` | `3650d` | wie weit der Termin in der Zukunft liegen darf |
 | `BRIEF_LETTER_DEFAULT_RETENTION_DAYS` | `14` | Aufbewahrung nach dem Termin |
 | `BRIEF_LETTER_MAX_RETENTION_DAYS` | `365` | höchste wählbare Aufbewahrung |
+| `BRIEF_TURNSTILE_SITE_KEY` / `BRIEF_TURNSTILE_SECRET_KEY` | – | Bot-Prüfung mit Cloudflare Turnstile, nur aktiv, wenn beide gesetzt sind |
 | `BRIEF_CLEANUP_INTERVAL` | `1h` | Abstand, in dem abgelaufene Briefe und Rate-Limit-Zähler gelöscht werden |
 
 IPv6-Adressen werden für das Rate-Limit auf /64 zusammengefasst. Hinter einem Reverse-Proxy muss
 `QUARKUS_HTTP_PROXY_TRUSTED_PROXIES` passen, sonst teilen sich alle Besucher ein Limit. Das Limit für neue
 Briefe zählt in Postgres und gilt über alle Instanzen zusammen. Das Limit für übrige API-Aufrufe zählt im Speicher und
 gilt je Instanz.
+
+### Bot-Prüfung mit Cloudflare Turnstile
+
+Im Cloudflare-Dashboard unter „Turnstile“ ein Widget für die eigene Domain anlegen (geht im Free-Tarif) und beide Schlüssel
+als Variablen setzen, den Secret Key als Secret. Der Widget-Modus entscheidet, was Besucher sehen:
+
+- **Invisible**: nie etwas. Wen Cloudflare fälschlich für einen Bot hält, der kann keinen Brief versiegeln.
+  Cloudflare verlangt für diesen Modus einen Verweis auf sein
+  [Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/) in der eigenen Datenschutzerklärung. Die App
+  verlinkt es bei aktiver Prüfung unter „Wie privat ist das?“.
+- **Managed**: normalerweise nichts, nur bei Verdacht eine Checkbox.
+
+Der Server braucht ausgehenden Zugriff auf `https://challenges.cloudflare.com`. Ist Cloudflare nicht erreichbar oder blockiert
+ein Werbeblocker das Skript, lassen sich keine neuen Briefe anlegen; Lesen und Bearbeiten gehen weiter. Zum Ausprobieren gibt
+es [Testschlüssel](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
 
 ## Images
 
@@ -120,6 +139,7 @@ Das Repository liegt auf [Forgejo](https://code.mymiggi.de/Miggi/secure-brief) u
 | Arbeitsspeicher (Rate-Limit für übrige Aufrufe) | Client-IP (IPv6 nur /64) und Anzahl der Aufrufe | ja | nach Ablauf des Zeitfensters beim nächsten stündlichen Aufräumlauf, sonst bei Verdrängung oder Neustart |
 | Metrik `brief_letter_creations_total` (Arbeitsspeicher, per Prometheus abrufbar) | Anzahl erstellter Briefe, ohne Kennung oder IP | ja | bei Neustart; in Prometheus nach dessen Aufbewahrungsfrist |
 | Browser des Absenders (`localStorage`, voreingestellt) | Schlüssel, Verwaltungs-Token, Namen, Papier, Termine | nein (verlässt den Browser nicht) | „Nicht merken“, „Liste vergessen“, Löschen des Briefs oder der Browserdaten |
+| Cloudflare (nur mit Bot-Prüfung, beim Versiegeln) | Client-IP und Browser-Merkmale | nur das Prüfergebnis | nach den Regeln von Cloudflare |
 
 Ein Brief wird gelöscht, wenn seine Frist abläuft (stündlicher Aufräumlauf, ab Ablauf nicht mehr abrufbar), über
 „Brief zurückziehen“ direkt nach dem Versiegeln, über „Deine Briefe“ (per API mit dem Verwaltungs-Token) oder, falls gewählt, nach bestätigtem Lesen. In der Datenbank steht

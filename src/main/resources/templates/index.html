@@ -29,6 +29,7 @@
   data-default-retention-days="{defaultRetentionDays}"
   data-max-retention-days="{maxRetentionDays}"
   data-max-ciphertext-bytes="{maxCiphertextBytes}"
+  {#if turnstileSiteKey}data-turnstile-site-key="{turnstileSiteKey}"{/if}
   data-msg-sealing="{msg:sealing}"
   data-msg-copied="{msg:copied}"
   data-msg-sealed-opens="{msg:sealedOpens}"
@@ -46,6 +47,7 @@
   data-msg-length-left="{msg:lengthLeft}"
   data-msg-length-over="{msg:lengthOver}"
   data-msg-error-rate="{msg:errorRate}"
+  {#if turnstileSiteKey}data-msg-error-bot="{msg:errorBot}"{/if}
   data-msg-error-open="{msg:errorOpen}"
   data-msg-error-gone="{msg:errorGone}"
   data-msg-remember-failed="{msg:rememberFailed}"
@@ -130,6 +132,7 @@
         </button>
         <p id="error" class="error" role="alert"></p>
       </div>
+      {#if turnstileSiteKey}<div id="bot-check"></div>{/if}
     </section>
   </form>
 
@@ -166,6 +169,7 @@
     <p>{msg:howEncrypted}</p>
     <p>{msg:howKey}</p>
     <p>{msg:howTime}</p>
+    {#if turnstileSiteKey}<p>{msg:howBotCheck} <a href="https://www.cloudflare.com/turnstile-privacy-policy/" rel="noopener noreferrer">{msg:botCheckPrivacyLink}</a></p>{/if}
     <details class="nerds">
       <summary>{msg:nerdTitle}</summary>
       <p>{msg:nerdIntro}</p>

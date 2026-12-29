@@ -18,7 +18,8 @@ final class Templates
 		long maxOpenDelayDays,
 		int defaultRetentionDays,
 		int maxRetentionDays,
-		int maxCiphertextBytes);
+		int maxCiphertextBytes,
+		String turnstileSiteKey);
 
 	public static native TemplateInstance letter(String lang, URI baseUri);
 

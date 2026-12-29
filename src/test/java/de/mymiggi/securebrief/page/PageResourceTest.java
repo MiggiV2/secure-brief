@@ -2,6 +2,7 @@ package de.mymiggi.securebrief.page;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.containsStringIgnoringCase;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
@@ -183,6 +184,15 @@ class PageResourceTest
 			.body(containsString("<span id=\"remember-box\" hidden>"))
 			.body(containsString(remembered))
 			.body(containsString("<button class=\"quiet\" id=\"forget\" type=\"button\">" + forget + "</button>"));
+	}
+
+	@Test
+	void shouldNotMentionBotCheckUnlessConfigured()
+	{
+		// when & then
+		given().get("/").then().statusCode(200)
+			.body(not(containsString("data-turnstile-site-key")))
+			.body(not(containsStringIgnoringCase("cloudflare")));
 	}
 
 	@Test

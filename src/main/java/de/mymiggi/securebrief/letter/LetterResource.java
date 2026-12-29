@@ -20,6 +20,7 @@ import io.smallrye.common.annotation.Blocking;
 
 import de.mymiggi.securebrief.ratelimit.CreateRateLimited;
 import de.mymiggi.securebrief.ratelimit.ReadRateLimited;
+import de.mymiggi.securebrief.turnstile.BotChecked;
 
 @Path("/api/letters")
 @Produces(MediaType.APPLICATION_JSON)
@@ -42,6 +43,7 @@ class LetterResource
 	@Consumes(MediaType.APPLICATION_JSON)
 	@ResponseStatus(201)
 	@CreateRateLimited
+	@BotChecked
 	public CreatedLetter create(@NotNull @Valid CreateLetterRequest request)
 	{
 		CreatedLetter created = service.create(request);

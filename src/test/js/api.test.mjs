@@ -51,6 +51,19 @@ test('createLetter posts exactly the contract fields and never the master key', 
   assert.deepEqual(JSON.parse(request.body), payload);
 });
 
+test('createLetter sends the bot check token only when there is one', async () => {
+  // given
+  respond = () => json(201, {});
+
+  // when
+  await createLetter({ id: ID }, 'human');
+  await createLetter({ id: ID });
+
+  // then
+  assert.equal(requests[0].headers.get('X-Turnstile-Token'), 'human');
+  assert.equal(requests[1].headers.has('X-Turnstile-Token'), false);
+});
+
 test('getLetter reads the state without tokens', async () => {
   respond = () => json(200, { state: 'SEALED' });
   assert.deepEqual(await getLetter(ID), { state: 'SEALED' });

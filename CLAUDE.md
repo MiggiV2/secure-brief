@@ -31,13 +31,14 @@ Consequences that are easy to break:
 
 - Unknown, expired, burned and wrong-token requests must be indistinguishable: always 404 via `LetterException.notFound()`.
 - Pages render without database access and identically for every letter, because the server cannot know which letter a `/b` request is for.
-- The CSP in `application.properties` allows only same-origin resources: no inline scripts or styles, no external requests. `PageResourceTest` asserts the exact header.
+- The CSP in `application.properties` allows only same-origin resources: no inline scripts or styles, no external requests. `PageResourceTest` asserts the exact header. The only exception is `/` with Turnstile configured, where `PageResource` adds Cloudflare's origin.
 - Changing an HKDF info string, the blob layout or the padding makes existing letters unreadable.
 
 **Backend** (Quarkus, packages by feature under `de.mymiggi.securebrief`):
 
 - `letter`: resource → service → Panache repository. Expiry is checked in every query; the scheduled cleanup only removes rows afterwards.
 - `ratelimit`: annotations `@CreateRateLimited` / `@ReadRateLimited` bind the filters. The create limit counts in Postgres (`create_quota`, shared across instances), the read limit in memory per instance. The client IP depends on `quarkus.http.proxy.trusted-proxies`.
+- `turnstile`: optional bot check, off unless both keys are set. `@BotChecked` binds the filter to letter creation only; it runs after the rate limit and fails closed. `js/turnstile.js` loads Cloudflare's script on the seal click, not on page load.
 - `error`: API errors are `{code, message}`; `SEALED` adds `openAt`. `BodySizeGuard` is a Vert.x filter because oversized bodies are rejected before JAX-RS exception mappers run.
 - Metrics: `LetterMetrics` counts created letters (`brief_letter_creations_total`, management port in production). No labels, and HTTP request metrics stay off because paths can contain letter IDs.
 - Time always comes from the injected `Clock`; tests control it with `MutableClock`.

@@ -151,6 +151,12 @@ interface AppMessages
 	@Message("The server enforces the opening date: it does not hand out the encrypted text before then.")
 	String howTime();
 
+	@Message("When you seal a letter, Cloudflare Turnstile checks that you are not a bot. Your browser loads a script from Cloudflare for that, and Cloudflare sees your IP address and details about your browser. We do not send it your letter or key, but as with our own code, you have to trust that script.")
+	String howBotCheck();
+
+	@Message("Cloudflare's Turnstile Privacy Addendum")
+	String botCheckPrivacyLink();
+
 	@Message("For nerds 🤓")
 	String nerdTitle();
 
@@ -309,6 +315,9 @@ interface AppMessages
 
 	@Message("Characters over the limit: %s")
 	String lengthOver();
+
+	@Message("We could not confirm that you are not a bot. Try again, and check whether an ad blocker blocks challenges.cloudflare.com.")
+	String errorBot();
 
 	@Message("Too many requests from your connection. Try again in")
 	String errorRate();

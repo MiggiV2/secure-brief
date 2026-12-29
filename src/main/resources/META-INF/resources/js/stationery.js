@@ -99,6 +99,9 @@ export async function copyText(button, text, copiedLabel) {
 export const letterLink = (masterKey) => `${location.origin}/b#${masterKey}`;
 
 export function describeError(error, messages, lang) {
+  if (error.code === "BOT_CHECK") {
+    return messages.msgErrorBot ?? messages.msgErrorGeneric;
+  }
   if (error.status === 429) {
     return `${messages.msgErrorRate} ${formatDuration((Number(error.retryAfter) || 60) * 1000, lang)}.`;
   }
